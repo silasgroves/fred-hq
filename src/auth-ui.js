@@ -1,5 +1,8 @@
 import {READ_SCOPE,isClientId,spreadsheetId,readSpreadsheetMetadata} from './google-sheets.js';
 const $=id=>document.getElementById(id);
+// OAuth client identifiers are public; never include a client secret here.
+const DEFAULT_CLIENT_ID='193908754147-8tucgrfifc1s9sbdjukli1po106b0utv.apps.googleusercontent.com';
+$('client-id').value=DEFAULT_CLIENT_ID;
 let token=null,expiresAt=0,expiryTimer=null,generation=0,request=null,libraryReady=false,pending=false;
 function status(message){$('auth-status').textContent=message}
 function updateButton(){$('authorize').disabled=!libraryReady||pending||!isClientId($('client-id').value.trim())}
@@ -13,7 +16,7 @@ function clearSession(message='Signed out.'){
 function loadGoogle(){
   const script=document.createElement('script');
   script.src='https://accounts.google.com/gsi/client';script.async=true;
-  script.onload=()=>{libraryReady=Boolean(globalThis.google?.accounts?.oauth2);status(libraryReady?'Enter your Google web client ID to continue.':'Google authorization unavailable. Reload and try again.');updateButton()};
+  script.onload=()=>{libraryReady=Boolean(globalThis.google?.accounts?.oauth2);status(libraryReady?'Google is ready. Connect your account to continue.':'Google authorization unavailable. Reload and try again.');updateButton()};
   script.onerror=()=>status('Could not load Google authorization. Reload and try again.');
   document.head.append(script);
 }
