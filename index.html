@@ -14,5 +14,9 @@
 <main class="app-main"><nav id="nav" aria-label="Dashboard sections"></nav><div id="dashboard-status" role="status" aria-live="polite"></div><section id="view"></section></main>
 <footer>Training HQ · read-only private workbook · no automatic health sync</footer>
 </div>
-<script type="module" src="src/auth-ui.js"></script>
+<script type="module">
+import('./src/auth-ui.js?v=20261228.4').catch(() => {
+  document.getElementById('auth-status').textContent = 'Dashboard startup failed. Please reload the page and try again.';
+});
+</script>
 </body></html>

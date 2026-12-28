@@ -15,7 +15,14 @@ function clearSession(message='Signed out.'){
  closeDashboard();$('load-sheet').disabled=false;$('refresh').disabled=false;
  $('connected').hidden=true;$('setup').hidden=false;status(message);updateButton();
 }
-function loadGoogle(){const script=document.createElement('script');script.src='https://accounts.google.com/gsi/client';script.async=true;script.onload=()=>{libraryReady=Boolean(globalThis.google?.accounts?.oauth2);status(libraryReady?'Sign in with Google to open your dashboard.':'Google authorization unavailable. Reload and try again.');updateButton()};script.onerror=()=>status('Could not load Google authorization. Reload and try again.');document.head.append(script)}
+function loadGoogle(){
+ const script=document.createElement('script');
+ script.src='https://accounts.google.com/gsi/client';script.async=true;
+ const timer=setTimeout(()=>status('Google authorization is taking too long. Reload the page; if it still fails, check whether a content blocker is blocking Google sign-in.'),12000);
+ script.onload=()=>{clearTimeout(timer);libraryReady=Boolean(globalThis.google?.accounts?.oauth2);status(libraryReady?'Sign in with Google to open your dashboard.':'Google authorization unavailable. Reload and try again.');updateButton()};
+ script.onerror=()=>{clearTimeout(timer);status('Could not load Google authorization. Reload and try again; check your connection or content blocker.')};
+ document.head.append(script)
+}
 $('client-id').addEventListener('input',updateButton);
 $('authorize').addEventListener('click',()=>{
  if($('authorize').disabled)return;
