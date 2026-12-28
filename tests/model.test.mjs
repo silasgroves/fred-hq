@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {buildModel,totals,recordGroups,finishing,num,day,seconds,series} from '../src/model.js';
+import {demoWorkbook} from '../src/demo.js';
+const raw=demoWorkbook(),m=buildModel(raw);
+assert.equal(m.workouts.length,8);
+assert.equal(totals(m.workouts).total,56000);
+assert.equal(totals(m.workouts).gym,1);
+assert.equal(m.hall.length,1);
+assert.equal(finishing(m.hall[0]),4);
+assert.equal(recordGroups(m.benchmarks).find(g=>g.name==='2K').best.time,440);
+assert.equal(num('7,407.0'),7407);
+assert.equal(num(''),null);
+assert.equal(day('2025-01-03'),'2025-01-03');
+assert.equal(seconds(119.96),'2:00.0');
+assert.equal(series(m.workouts,14).length,14);
+const duplicate=[...raw['Workout Log'],raw['Workout Log'][1]];
+assert.equal(buildModel({...raw,'Workout Log':duplicate}).workouts.length,8);
+console.log('model tests passed');

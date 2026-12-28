@@ -1,31 +1,18 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Training HQ</title><link rel="stylesheet" href="src/style.css"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>Training HQ</title><link href="src/style.css" rel="stylesheet"></head>
 <body>
-<aside><h2>🏔 Training HQ</h2><nav id="nav" hidden></nav></aside>
-<main>
-<section id="auth-panel">
-  <small>PRIVATE TRAINING DASHBOARD</small><h1>Welcome to Training HQ</h1>
-  <p>Connect Google to check access to your private training spreadsheet.</p>
-  <div class="auth-card" id="setup">
-    <label>Google OAuth client ID <input id="client-id" autocomplete="off" spellcheck="false" placeholder="….apps.googleusercontent.com"></label>
-    <p>Use your web application client ID from Google Cloud. No client secret is needed. For this local setup, the ID is not saved.</p>
-    <button type="button" id="authorize" disabled>Connect Google (read-only)</button>
-    <button type="button" id="demo">Open test-data demo</button>
+<div id="login" class="login-layout">
+  <div class="login-brand"><div class="brand"><span class="monogram">TH</span><span>Training <b>HQ</b></span></div><span class="tag">PERSONAL PERFORMANCE</span><h1>Every stroke.<br>Every milestone.</h1><p>Your training, records and recovery in one place.</p><div class="mini-cards"><div><span>🚣</span><b>Training</b><small>Volume & progression</small></div><div><span>🏆</span><b>Records</b><small>Your best efforts</small></div><div><span>🌙</span><b>Recovery</b><small>Rest & activity</small></div></div></div>
+  <div class="login-card"><span class="pill">🔒 PRIVATE DATA</span><h2>Welcome to Training HQ</h2><p>Connect your Google account to view your private training workbook. We never upload your records to GitHub.</p><div id="setup"><button id="authorize" class="primary" disabled>Connect Google (read-only)</button><button id="demo" class="secondary">Explore fictional demo</button><details><summary>Advanced settings</summary><label>OAuth client ID<input id="client-id" autocomplete="off" spellcheck="false"></label></details></div>
+    <div id="connected" hidden><p class="connected-label">● Google authorized · read-only</p><form id="sheet-form"><label>Private Google Sheets URL<input id="sheet-id" placeholder="https://docs.google.com/spreadsheets/d/…" autocomplete="off" required></label><button type="submit" class="primary" id="load-sheet">Open training workbook</button></form><button id="check-sheet" class="secondary">Check spreadsheet access only</button><button id="disconnect" class="text-button">Sign out</button><div id="sheet-result"></div></div>
+    <p id="auth-status" role="status" aria-live="polite">Loading Google authorization…</p>
   </div>
-  <div class="auth-card" id="connected" hidden>
-    <p id="session-status"></p>
-    <form id="sheet-form"><label>Private Google Sheets URL or spreadsheet ID<input id="sheet-id" required autocomplete="off" spellcheck="false"></label>
-    <button type="submit" id="check-sheet">Check spreadsheet access</button></form>
-    <button type="button" id="disconnect">Sign out of dashboard</button>
-    <div id="sheet-result" aria-live="polite"></div>
-  </div>
-  <p id="auth-status" role="status" aria-live="polite">Loading Google authorization library…</p>
-</section>
-<section id="demo-panel" hidden>
-  <button type="button" id="leave-demo">← Return to sign-in</button>
-  <small>FOUNDATION / TEST DATA ONLY</small><h1 id="title"></h1><p id="subtitle"></p><section id="cards"></section><section id="entry"></section>
-</section>
-</main>
+</div>
+<div id="dashboard" hidden>
+<header class="app-header"><div class="brand"><span class="monogram">TH</span><div>Training <b>HQ</b><small id="season-label">Performance dashboard</small></div></div><div class="header-actions"><span id="source-label" class="pill"></span><button id="refresh" class="secondary small">↻ Refresh</button><button class="secondary small" id="exit">Sign out</button></div></header>
+<main class="app-main"><nav id="nav" aria-label="Dashboard sections"></nav><div id="dashboard-status" role="status" aria-live="polite"></div><section id="view"></section></main>
+<footer>Training HQ · read-only private workbook · no automatic health sync</footer>
+</div>
 <script type="module" src="src/auth-ui.js"></script>
 </body></html>

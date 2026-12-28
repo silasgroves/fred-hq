@@ -20,3 +20,19 @@ export async function readSpreadsheetMetadata(id,token,signal,fetchImpl=fetch){
   const value=await response.json();
   return {title:value.properties?.title??'Spreadsheet',tabs:(value.sheets??[]).map(s=>s.properties?.title??'Untitled')};
 }
+
+import {SCHEMA} from './model.js';
+// Only known spreadsheet tabs and their documented columns are read.
+// Values remain in memory; use formatted values for human-readable notes/dates.
+export async function readTrainingWorkbook(id,token,signal,fetchImpl=fetch){
+ const meta=await readSpreadsheetMetadata(id,token,signal,fetchImpl);
+ const names=Object.keys(SCHEMA).filter(name=>meta.tabs.includes(name));
+ if(!names.includes('Workout Log'))throw new Error('This sheet is not a compatible training workbook (Workout Log tab missing).');
+ const url=new URL('https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(id)+'/values:batchGet');
+ for(const name of names)url.searchParams.append('ranges',"'"+name.replace(/'/g,"''")+"'!A:"+String.fromCharCode(64+SCHEMA[name]));
+ url.searchParams.set('valueRenderOption','FORMATTED_VALUE');
+ const res=await fetchImpl(url,{headers:{Authorization:'Bearer '+token},cache:'no-store',credentials:'omit',redirect:'error',signal});
+ if(!res.ok){const error=new Error('Google Sheets access failed.');error.status=res.status;throw error}
+ const body=await res.json();
+ return {title:meta.title,data:Object.fromEntries(names.map((name,i)=>[name,body.valueRanges?.[i]?.values??[]]))};
+}

@@ -1,23 +1,21 @@
-# Training HQ
+# Training HQ v1.0
+A responsive, light nine-tab rowing dashboard hosted as a static GitHub Pages site. It reads a compatible private training workbook through Google OAuth's Sheets read-only scope. No personal records, spreadsheet IDs, OAuth secrets or access tokens are committed. The Google OAuth client ID is a public identifier.
 
-A small, dependency-free foundation for a permanent personal training dashboard. Six tabs, manual rowing and daily recovery check-ins, and a replaceable data adapter.
+## Use
+Visit the deployed site, connect Google, then enter your private workbook URL. Google's spreadsheet sharing rules determine access. Click Refresh on the dashboard to reload the current workbook. Sign out clears all live data and access tokens from application memory. Tokens and records are never intentionally persisted or cached. The separate fictional demo works without signing in.
 
-## Run locally
-From the project directory:
+## Local development
+Run `python3 -m http.server 8000 --bind 127.0.0.1` and open http://localhost:8000. Run `node --test tests/*.test.mjs` (Node 22+). Use synthetic data in tests. See docs/google-oauth.md for OAuth setup.
 
-```sh
-python3 -m http.server 8000 --bind 127.0.0.1
-```
+## Data architecture
+- src/google-sheets.js — Google Sheets metadata and bounded-column data adapter.
+- src/model.js — normalized workbook rows, workout and benchmark calculations.
+- src/dashboard.js — nine interactive views.
+- src/auth-ui.js — memory-only OAuth and connection lifecycle.
+- src/demo.js — entirely fictional demo fixtures.
+- src/style.css — light responsive design.
 
-Open http://localhost:8000. Use fictional test entries only. The prototype uses browser localStorage (not encrypted or backed up); PR and calendar views are placeholders. The Google authorization connection-test UI is present but cannot authenticate until you configure a web OAuth client and enable Sheets API. It reads only spreadsheet metadata; real training record mapping is pending.
+Source of truth: Workout Log for actual sessions; intervals/benchmarks/historical featured workouts do not count toward season meters. Health data and further analytics are separate future work. The dashboard cannot edit Google Sheets. Rival targets entered in the UI are session-only and are not verified comparable wins. See docs/privacy-and-setup.md.
 
-## Architecture
-- index.html — app shell
-- src/style.css — responsive light theme
-- src/app.js — tab navigation and UI
-- src/data.js — local storage adapter, to be replaced with authorized private data access
-
-## Google authorization setup
-The intended release architecture is a public, data-free GitHub Pages shell with Google OAuth and the Google Sheets API. Follow docs/google-oauth.md. OAuth configuration and end-to-end testing must be completed before any deployment.
-
-Private repository, no deployment configuration, no personal records or secrets. Review changes on a feature branch before merging.
+## Security
+Keep Sheets sharing Restricted. Test with an unshared account; authentication success alone does not guarantee authorization. No real records in GitHub. Avoid shared devices and sign out when done. No background sync or health integration; no third-party analytics.
