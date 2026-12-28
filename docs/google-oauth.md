@@ -12,3 +12,6 @@ Official docs:
 - https://developers.google.com/identity/oauth2/web/guides/get-google-api-clientid
 - https://developers.google.com/identity/oauth2/web/guides/use-token-model
 - https://developers.google.com/workspace/sheets/api/quickstart/js
+
+## Hosted automatic workbook loading
+The public config includes the owner-approved master workbook ID. The website opens it after Google approves read-only access, without a URL prompt. Never enable public sharing on the workbook.
