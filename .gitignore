@@ -1,0 +1,10 @@
+.env
+.env.*
+node_modules/
+private-data/
+*.csv
+*.xlsx
+*.fit
+*.tcx
+*.gpx
+health-export*

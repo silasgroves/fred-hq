@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Training HQ</title><link rel="stylesheet" href="src/style.css"></head>
+<body>
+<aside><h2>🏔 Training HQ</h2><nav id="nav" hidden></nav></aside>
+<main>
+<section id="auth-panel">
+  <small>PRIVATE TRAINING DASHBOARD</small><h1>Welcome to Training HQ</h1>
+  <p>Connect Google to check access to your private training spreadsheet.</p>
+  <div class="auth-card" id="setup">
+    <label>Google OAuth client ID <input id="client-id" autocomplete="off" spellcheck="false" placeholder="….apps.googleusercontent.com"></label>
+    <p>Use your web application client ID from Google Cloud. No client secret is needed. For this local setup, the ID is not saved.</p>
+    <button type="button" id="authorize" disabled>Connect Google (read-only)</button>
+    <button type="button" id="demo">Open test-data demo</button>
+  </div>
+  <div class="auth-card" id="connected" hidden>
+    <p id="session-status"></p>
+    <form id="sheet-form"><label>Private Google Sheets URL or spreadsheet ID<input id="sheet-id" required autocomplete="off" spellcheck="false"></label>
+    <button type="submit" id="check-sheet">Check spreadsheet access</button></form>
+    <button type="button" id="disconnect">Sign out of dashboard</button>
+    <div id="sheet-result" aria-live="polite"></div>
+  </div>
+  <p id="auth-status" role="status" aria-live="polite">Loading Google authorization library…</p>
+</section>
+<section id="demo-panel" hidden>
+  <button type="button" id="leave-demo">← Return to sign-in</button>
+  <small>FOUNDATION / TEST DATA ONLY</small><h1 id="title"></h1><p id="subtitle"></p><section id="cards"></section><section id="entry"></section>
+</section>
+</main>
+<script type="module" src="src/auth-ui.js"></script>
+</body></html>
