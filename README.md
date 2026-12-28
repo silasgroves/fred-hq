@@ -9,7 +9,7 @@ From the project directory:
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open http://localhost:8000. Use fictional test entries only. The prototype uses browser localStorage (not encrypted or backed up); PR and calendar views are placeholders. No live integration or authentication is enabled.
+Open http://localhost:8000. Use fictional test entries only. The prototype uses browser localStorage (not encrypted or backed up); PR and calendar views are placeholders. The Google authorization connection-test UI is present but cannot authenticate until you configure a web OAuth client and enable Sheets API. It reads only spreadsheet metadata; real training record mapping is pending.
 
 ## Architecture
 - index.html — app shell
@@ -17,7 +17,7 @@ Open http://localhost:8000. Use fictional test entries only. The prototype uses 
 - src/app.js — tab navigation and UI
 - src/data.js — local storage adapter, to be replaced with authorized private data access
 
-## Next milestone: Google authorization
-The intended release architecture is a public, data-free GitHub Pages shell with Google OAuth and the Google Sheets API. OAuth configuration and authorization must be completed and tested before any deployment. See docs/privacy-and-setup.md.
+## Google authorization setup
+The intended release architecture is a public, data-free GitHub Pages shell with Google OAuth and the Google Sheets API. Follow docs/google-oauth.md. OAuth configuration and end-to-end testing must be completed before any deployment.
 
 Private repository, no deployment configuration, no personal records or secrets. Review changes on a feature branch before merging.

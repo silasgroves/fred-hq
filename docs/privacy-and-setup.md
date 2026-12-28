@@ -1,7 +1,7 @@
 # Privacy and integration plan
 
 ## Foundation (current)
-This is a local development prototype, not a secure production dashboard. Use fake records only. No GitHub Pages deployment, OAuth client, spreadsheet connections, health integration, or live data are configured.
+This is a local development prototype, not a secure production dashboard. Use fake records only. No GitHub Pages deployment, OAuth client credentials, spreadsheet connections, health integration, or live data are configured. A read-only metadata connection test is implemented in the code; see docs/google-oauth.md.
 
 ## Google Sheets access (next)
 1. Confirm the existing training workbook and its structure. Keep sharing Restricted; do not publish it to the web.

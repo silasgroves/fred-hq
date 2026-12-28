@@ -1,0 +1,22 @@
+// Authorization and data access are deliberately separate from UI and demo storage.
+export const READ_SCOPE='https://www.googleapis.com/auth/spreadsheets.readonly';
+export function isClientId(value){return /^[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$/.test(value)}
+export function spreadsheetId(value){
+  const raw=value.trim();
+  if(/^[A-Za-z0-9_-]{20,}$/.test(raw))return raw;
+  try {
+    const url=new URL(raw);
+    const match=url.pathname.match(/^\/spreadsheets\/d\/([A-Za-z0-9_-]{20,})(?:\/|$)/);
+    if(url.protocol==='https:'&&url.hostname==='docs.google.com'&&match)return match[1];
+  }catch{}
+  throw new Error('Enter a valid Google Sheets URL or spreadsheet ID.');
+}
+export async function readSpreadsheetMetadata(id,token,signal,fetchImpl=fetch){
+  const url=new URL('https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(id));
+  url.searchParams.set('fields','properties(title),sheets(properties(title,sheetId))');
+  // Include only title and sheet names, never cell data at this stage.
+  const response=await fetchImpl(url,{headers:{Authorization:'Bearer '+token},cache:'no-store',credentials:'omit',redirect:'error',signal});
+  if(!response.ok){const error=new Error('Google Sheets access failed.');error.status=response.status;throw error}
+  const value=await response.json();
+  return {title:value.properties?.title??'Spreadsheet',tabs:(value.sheets??[]).map(s=>s.properties?.title??'Untitled')};
+}
