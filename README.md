@@ -20,3 +20,6 @@ Source of truth: Workout Log for actual sessions; intervals/benchmarks/historica
 
 ## Security
 Keep Sheets sharing Restricted. Test with an unshared account; authentication success alone does not guarantee authorization. No real records in GitHub. Avoid shared devices and sign out when done. No background sync or health integration; no third-party analytics.
+
+### NovembERG archive
+The separate NovembERG tab reads the original private November workbook only after Google authorization. Its pointer lives in the private master workbook's `Dashboard Archives` tab; no November records or archive ID are stored in GitHub. Archive permission errors do not prevent the winter dashboard from loading. November totals do not merge into winter statistics.

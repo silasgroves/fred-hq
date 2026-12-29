@@ -1,7 +1,7 @@
-import {today,addDays,totals,series,km,seconds,duration,watts,recordGroups,finishing,hard,num} from './model.js';
+import {today,addDays,totals,series,km,seconds,duration,watts,recordGroups,finishing,hard,num,buildModel} from './model.js?v=20261229.1';
 const $=id=>document.getElementById(id);
-const tabs=[['Overview','🏠','#dff5e9'],['Calendar','📅','#e3edff'],['Workouts','🚣','#eee7ff'],['Hall of Pain','🔥','#ffe8d7'],['Record Room','🏆','#fff0c8'],['Progress','📊','#dbeeff'],['Recovery','🌙','#f0e5ff'],['Rival','👑','#ffe3db'],['Lifts','💪','#e1f5e5']];
-let model=null,active='Overview',calMonth=today().slice(0,7),calDay=today(),filterActivity='All',filterClass='All',filterTeam='All',filterStart='',filterEnd='',hallFilter='All',hallScope='All',range=14,rivalTargets={};
+const tabs=[['Overview','🏠','#dff5e9'],['Calendar','📅','#e3edff'],['Workouts','🚣','#eee7ff'],['Hall of Pain','🔥','#ffe8d7'],['Record Room','🏆','#fff0c8'],['Progress','📊','#dbeeff'],['Recovery','🌙','#f0e5ff'],['Rival','👑','#ffe3db'],['Lifts','💪','#e1f5e5'],['NovembERG','🍂','#ffe5bc']];
+let model=null,active='Overview',calMonth=today().slice(0,7),calDay=today(),filterActivity='All',filterClass='All',filterTeam='All',filterStart='',filterEnd='',hallFilter='All',hallScope='All',range=14,rivalTargets={},novFilter='All',novHallFilter='All';
 const colors={erg:'#17a398',run:'#6a91f2',row:'#a784e7'};
 function el(tag,cls,value){const n=document.createElement(tag);if(cls)n.className=cls;if(value!==undefined)n.textContent=String(value);return n}
 function add(parent,...children){parent.append(...children.filter(Boolean));return parent}
@@ -52,8 +52,50 @@ function sectionCalendar(){const [year,month]=calMonth.split('-').map(Number),fi
 function sectionRecovery(){const r=totals(model.workouts.filter(w=>w.date>=addDays(today(),-6)&&w.date<=today()));return add(el('div'),heading('Recovery & activity','Observed data only; no invented readiness score.'),add(el('div','cards'),metric('Sleep','—','Not connected','#eee7ff'),metric('Resting HR','—','Not connected','#dff5e9'),metric('HRV','—','Not connected','#dbeeff'),metric('Steps','—','Not connected','#fff0c8')),el('div','notice','Apple Health and Garmin are not connected to this website. These metrics require an authorized import or sync integration.'),add(el('div','grid2'),add(card('Recent training stress','Classifications and recorded work—not a physiological load score.'),row('Last 7 days','Distance',km(r.total)),row('Work time','Recorded duration',duration(r.seconds)),row('Hard workouts','Classification count',r.hard)),add(card('Recovery notes'),model.notes.length?table(['Date','Type','Notes'],model.notes.slice(0,10).map(n=>[n.date,n.type,n.notes]),[2]):empty('No recovery notes logged.'))))}
 function sectionRival(){const group=recordGroups(model.benchmarks).filter(g=>g.best.pace>0&&!/run/i.test(g.name));const n=card('Dethrone the King','Enter a comparable rival split in seconds per 500m. Targets stay in memory, not GitHub; unconfirmed conditions are not verified wins.');const list=el('div','grid-even');for(const g of group){const key=g.name+'|'+g.cap,b=g.best,p=num(rivalTargets[key]);const c=card(g.name,g.cap||'Rate cap not specified');const input=el('input');input.type='number';input.min='1';input.step='.1';input.placeholder='Rival split (seconds/500m)';input.value=rivalTargets[key]??'';input.setAttribute('aria-label','Comparable rival split for '+g.name);const status=el('p','',p>0?(b.pace<p?'Numerically faster by '+(p-b.pace).toFixed(1)+' s/500m':'Gap: '+(b.pace-p).toFixed(1)+' s/500m'):'No rival entered.');input.oninput=()=>{rivalTargets[key]=input.value;const v=num(input.value);status.textContent=v>0?(b.pace<v?'Numerically faster by '+(v-b.pace).toFixed(1)+' s/500m':'Gap: '+(b.pace-v).toFixed(1)+' s/500m'):'No rival entered.'};c.append(el('div','score',seconds(b.pace)+'/500m'),input,status);list.append(c)}n.append(group.length?list:empty('No compatible erg benchmarks.'));return add(el('div'),heading('Dethrone the King','Compare like-for-like efforts, never assume matching caps or rest.'),n)}
 function sectionLifts(){return add(el('div'),heading('Lifts','Optional strength sessions and exercise history.'),add(el('div','cards'),metric('Gym sessions',totals(model.workouts).gym,'Logged workout rows','#dff5e9'),metric('Sets',model.lifts.length,'Recorded strength rows','#e3edff'),metric('Exercises',new Set(model.lifts.map(l=>l.exercise)).size,'Distinct names','#fff0c8')),add(card('Strength log'),table(['Date','Exercise','Set','Reps','Weight','RPE','Notes'],model.lifts.map(l=>[l.date,l.exercise,l.set,l.reps??'—',l.weight==null?'—':l.weight+' '+l.unit,l.rpe??'—',l.notes]),[6])),add(card('Gym workout history'),sessionList(model.workouts.filter(w=>w.kind==='gym'),100)))}
-const sections={'Overview':sectionOverview,'Calendar':sectionCalendar,'Workouts':sectionWorkouts,'Hall of Pain':sectionHall,'Record Room':sectionRecords,'Progress':sectionProgress,'Recovery':sectionRecovery,'Rival':sectionRival,'Lifts':sectionLifts};
+const sections={'Overview':sectionOverview,'Calendar':sectionCalendar,'Workouts':sectionWorkouts,'Hall of Pain':sectionHall,'Record Room':sectionRecords,'Progress':sectionProgress,'Recovery':sectionRecovery,'Rival':sectionRival,'Lifts':sectionLifts,'NovembERG':sectionNovember};
 function go(tab){active=tab;render();window.scrollTo({top:0,behavior:'auto'})}
 function render(){if(!model)return;$('nav').replaceChildren(...tabs.map(([label,icon,bg])=>{const b=button('',()=>go(label),'tab'+(active===label?' active':''));b.style.setProperty('--tab',bg);b.setAttribute('aria-current',active===label?'page':'false');b.append(el('span','',icon),el('b','',label));return b}));$('view').replaceChildren(sections[active]())}
-export function openDashboard(data,source,demo=false,keepTab=false){model=data;if(!keepTab){active='Overview';calDay=model.workouts[0]?.date??today();calMonth=calDay.slice(0,7);filterActivity=filterClass=filterTeam='All';filterStart=filterEnd='';hallFilter=hallScope='All';rivalTargets={}}$('season-label').textContent=model.settings.Season||'Performance dashboard';$('source-label').textContent=demo?'Fictional demo':'Private Sheets · read-only';$('dashboard-status').textContent=(demo?'Synthetic test data.':'Source: '+source+' · refreshed '+new Date().toLocaleString())+(model.missing.length?' · Some optional tabs unavailable.':'');$('refresh').hidden=demo;$('exit').textContent=demo?'Exit demo':'Sign out';$('login').hidden=true;$('dashboard').hidden=false;render()}
+export function openDashboard(data,source,demo=false,keepTab=false){model=data;if(!keepTab){active='Overview';calDay=model.workouts[0]?.date??today();calMonth=calDay.slice(0,7);filterActivity=filterClass=filterTeam='All';filterStart=filterEnd='';hallFilter=hallScope='All';novFilter=novHallFilter='All';rivalTargets={}}$('season-label').textContent=model.settings.Season||'Performance dashboard';$('source-label').textContent=demo?'Fictional demo':'Private Sheets · read-only';$('dashboard-status').textContent=(demo?'Synthetic test data.':'Source: '+source+' · refreshed '+new Date().toLocaleString())+(model.missing.length?' · Some optional tabs unavailable.':'');$('refresh').hidden=demo;$('exit').textContent=demo?'Exit demo':'Sign out';$('login').hidden=true;$('dashboard').hidden=false;render()}
 export function closeDashboard(){model=null;rivalTargets={};$('view').replaceChildren();$('nav').replaceChildren();$('dashboard-status').textContent='';$('source-label').textContent='';$('season-label').textContent='Performance dashboard';$('dashboard').hidden=true;$('login').hidden=false}
+
+function archiveTable(raw,name){
+ const rows=raw[name]??[],headers=rows[0]??[];
+ return table(headers,rows.slice(1).filter(r=>r.some(v=>String(v??'').trim())).map(r=>headers.map((_,i)=>r[i]??'')),headers.map((h,i)=>/notes|reason|explanation|verification/i.test(h)?i:-1).filter(i=>i>=0));
+}
+function sectionNovember(){
+ const root=add(el('div','november'),heading('🍂 NovembERG 2026','November training archive · separate from your winter season'));
+ if(!model.november)return add(root,empty(model.novemberError?'The November archive could not be loaded. Check Google permissions for the original workbook, then refresh.':'November archive is not available in this session.'));
+ const raw=model.november.data,archive=buildModel(raw),a=archive.workouts,tot=totals(a);
+ const summary=Object.fromEntries((raw['Dashboard Data']??[]).slice(1).map(r=>[r[0],r[1]]));
+ const goal=num(summary['Monthly goal'])??num(archive.settings['Monthly goal (meters)']),meters=num(summary['Total meters'])??(tot.erg+tot.run),pct=goal>0?meters/goal*100:null;
+ const hero=card('The November challenge','Historical goal and results · erg + running only');
+ const track=el('div','nov-goal-track'),fill=el('div','nov-goal-fill');fill.style.width=Math.max(0,Math.min(100,pct??0))+'%';track.append(fill);
+ hero.append(add(el('div','nov-goal-label'),el('div','nov-score',km(meters)),el('div','',goal>0?'of '+km(goal)+' · '+pct.toFixed(1)+'%':'Goal unavailable')),track);
+ root.append(hero,add(el('div','cards'),metric('Erg distance',km(num(summary['Erg meters'])??tot.erg),'Recorded meters','#dff5e9'),metric('Running distance',km(num(summary['Running meters'])??tot.run),'Recorded meters','#dbeeff'),metric('Gym sessions',num(summary['Gym sessions'])??tot.gym,'Logged sessions','#eee7ff'),metric('Workouts',num(summary['Recorded workout count'])??a.length,'Original log','#fff0c8')));
+ const days=(raw['Daily Status']??[]).slice(1).filter(r=>r[0]).map(r=>({date:String(r[0]),day:r[1],erg:num(r[6])??0,run:num(r[7])??0,row:0,total:num(r[10])??((num(r[6])??0)+(num(r[7])??0)),status:r[9]??''}));
+ let cumulative=0;const trend=days.map((d,i)=>({x:i,y:cumulative+=d.total,label:d.date}));
+ root.append(add(el('div','grid2'),add(card('Daily training volume'),volumeChart(days)),add(card('Cumulative meters'),lineChart(trend,'Cumulative November meters',v=>Math.round(v/1000)+'k'))));
+ const calendar=card('Training calendar','Daily status from the original challenge log');
+ const grid=el('div','nov-calendar');for(const label of ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'])grid.append(el('div','weekday',label));
+ const offset=new Date('2026-11-01T00:00:00Z').getUTCDay();for(let i=0;i<offset;i++)grid.append(el('div'));
+ for(const d of days){const cell=el('div','nov-day');cell.dataset.status=d.status;cell.append(el('b','',d.date.slice(-2)),el('small','',km(d.total)),el('small','',d.status||'—'));grid.append(cell)}calendar.append(grid);root.append(calendar);
+ const featured=model.hall.filter(h=>h.date.startsWith('2026-11')&&h.historical),hall=card('🔥 Hall of Pain','Verified historical featured sessions and finishing gear');
+ hall.append(select(['All','Endurance','Pieces'],novHallFilter,v=>{novHallFilter=v;render()},'November Hall of Pain category'));
+ const cards=el('div','grid-even');
+ for(const h of featured.filter(h=>novHallFilter==='All'||h.category===novHallFilter)){
+  const w=h.workout??{},c=card(h.title,h.date+' · '+h.category);
+  c.append(add(el('div','list-row'),add(el('div'),el('small','','Average split'),el('div','big',seconds(w.pace))),add(el('div'),el('small','','Final split'),el('div','big',seconds(h.segments.at(-1)?.pace??null)))),el('p','',[km(w.distance??null),duration(w.time??null),w.spm?w.spm+' spm':''].filter(Boolean).join(' · ')),splitBars(h),el('p','',h.notes));cards.append(c);
+ }
+ hall.append(featured.length?cards:empty('Featured session details unavailable.'));
+ const gains=featured.map(h=>({h,g:finishing(h)})).filter(x=>x.g!=null).sort((a,b)=>b.g-a.g);
+ hall.append(el('h3','','Finishing Gear'),table(['Workout','Final segment','Seconds / 500m faster'],gains.map(x=>[x.h.title,x.h.finalLabel||'Final segment',x.g.toFixed(1)])));
+ root.append(hall);
+ const logs=card('Complete workout history',a.length+' recorded entries · original notes and sources');
+ logs.append(select(['All',...new Set(a.map(w=>w.activity).filter(Boolean))],novFilter,v=>{novFilter=v;render()},'November activity'));
+ const log=raw['Workout Log']??[],headers=log[0]??[];logs.append(table(headers,log.slice(1).filter(r=>r[0]&&(novFilter==='All'||r[2]===novFilter)).map(r=>headers.map((_,i)=>r[i]??'')),[8,9]));
+ root.append(logs);
+ for(const name of ['Daily Status','Weekly Schedule','Exceptions','Dashboard Data','Settings']){
+  const details=el('details','card');details.append(el('summary','',name),archiveTable(raw,name));root.append(details);
+ }
+ return root;
+}

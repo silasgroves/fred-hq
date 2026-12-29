@@ -1,8 +1,8 @@
-import {READ_SCOPE,isClientId,readTrainingWorkbook} from './google-sheets.js';
-import {MASTER_SPREADSHEET_ID} from './config.js';
-import {buildModel} from './model.js';
-import {openDashboard,closeDashboard} from './dashboard.js';
-import {demoWorkbook} from './demo.js';
+import {READ_SCOPE,isClientId,readTrainingWorkbook,readNovemberArchive} from './google-sheets.js?v=20261229.1';
+import {MASTER_SPREADSHEET_ID} from './config.js?v=20261229.1';
+import {buildModel} from './model.js?v=20261229.1';
+import {openDashboard,closeDashboard} from './dashboard.js?v=20261229.1';
+import {demoWorkbook} from './demo.js?v=20261229.1';
 const $=id=>document.getElementById(id);
 // OAuth client ID is a public identifier, not a client secret.
 const DEFAULT_CLIENT_ID='193908754147-8tucgrfifc1s9sbdjukli1po106b0utv.apps.googleusercontent.com';
@@ -51,6 +51,10 @@ async function access(refresh=false){
    if(attempt!==generation||ctl.signal.aborted)return;
    if(Date.now()>=expiresAt){clearSession('Authorization expired. Connect Google again.');return}
    const model=buildModel(result.data);
+   try{model.november=await readNovemberArchive(result.data['Dashboard Archives'],token,ctl.signal)}
+   catch(e){if(e.status===401)throw e;model.novemberError=true}
+   if(attempt!==generation||ctl.signal.aborted)return;
+   if(Date.now()>=expiresAt){clearSession('Authorization expired. Connect Google again.');return}
    openDashboard(model,result.title,false,refresh);status('Workbook loaded.');
  }catch(e){
    if(attempt!==generation||ctl.signal.aborted)return;

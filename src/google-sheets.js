@@ -21,7 +21,7 @@ export async function readSpreadsheetMetadata(id,token,signal,fetchImpl=fetch){
   return {title:value.properties?.title??'Spreadsheet',tabs:(value.sheets??[]).map(s=>s.properties?.title??'Untitled')};
 }
 
-import {SCHEMA} from './model.js';
+import {SCHEMA} from './model.js?v=20261229.1';
 // Only known spreadsheet tabs and their documented columns are read.
 // Values remain in memory; use formatted values for human-readable notes/dates.
 export async function readTrainingWorkbook(id,token,signal,fetchImpl=fetch){
@@ -35,4 +35,21 @@ export async function readTrainingWorkbook(id,token,signal,fetchImpl=fetch){
  if(!res.ok){const error=new Error('Google Sheets access failed.');error.status=res.status;throw error}
  const body=await res.json();
  return {title:meta.title,data:Object.fromEntries(names.map((name,i)=>[name,body.valueRanges?.[i]?.values??[]]))};
+}
+
+const NOV_SCHEMA={'Settings':3,'Workout Log':10,'Weekly Schedule':6,'Exceptions':6,'Daily Status':11,'Dashboard Data':3};
+export async function readNovemberArchive(registry,token,signal,fetchImpl=fetch){
+ const pointer=(registry??[]).slice(1).find(r=>r[0]==='NovembERG 2026')?.[1];
+ if(!pointer)return null;
+ const id=spreadsheetId(String(pointer));
+ const meta=await readSpreadsheetMetadata(id,token,signal,fetchImpl);
+ const names=Object.keys(NOV_SCHEMA).filter(name=>meta.tabs.includes(name));
+ if(!names.includes('Workout Log'))throw Error('Archive workout tab missing');
+ const url=new URL('https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(id)+'/values:batchGet');
+ names.forEach(name=>url.searchParams.append('ranges',"'"+name+"'!A:"+String.fromCharCode(64+NOV_SCHEMA[name])));
+ url.searchParams.set('valueRenderOption','FORMATTED_VALUE');
+ const res=await fetchImpl(url,{headers:{Authorization:'Bearer '+token},cache:'no-store',credentials:'omit',redirect:'error',signal});
+ if(!res.ok){const e=Error('Archive access failed');e.status=res.status;throw e}
+ const body=await res.json();
+ return {title:meta.title,data:Object.fromEntries(names.map((n,i)=>[n,body.valueRanges?.[i]?.values??[]]))};
 }
