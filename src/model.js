@@ -1,7 +1,7 @@
 // Spreadsheet values are processed exclusively inside the authorized browser session.
 export const SCHEMA={
  'Settings':3,'Workout Log':17,'Training Plan':5,'Notes & Rest Days':3,'Daily Summary':7,
- 'Dashboard Data':3,'Intervals':9,'Hall of Pain':7,'Strength Log':9,'Benchmarks':9,'Historical Hall of Pain':17,'Dashboard Archives':3,'Recovery Data':10
+ 'Dashboard Data':3,'Intervals':9,'Hall of Pain':7,'Strength Log':9,'Benchmarks':9,'Historical Hall of Pain':17,'Dashboard Archives':3,'Recovery Data':13
 };
 export const num=v=>{if(v===null||v===undefined||String(v).trim()==='')return null;const n=Number(String(v).replace(/,/g,''));return Number.isFinite(n)?n:null};
 export function day(v){
@@ -40,7 +40,7 @@ export function buildModel(raw){
  const notes=rows('Notes & Rest Days').map(r=>({date:day(r.Date),type:s(r.Type),notes:s(r.Notes)})).filter(r=>r.date).sort(sortDate);
  const lifts=rows('Strength Log').map(r=>({id:s(r['Workout ID']),date:day(r.Date),exercise:s(r.Exercise),set:s(r.Set),reps:num(r.Reps),weight:num(r.Weight),unit:s(r.Unit),rpe:num(r.RPE),notes:s(r.Notes)})).filter(r=>r.date&&r.exercise).sort(sortDate);
  const recoveryRows=rows('Recovery Data');const recoverySeen=new Set();
- const recovery=recoveryRows.map(r=>({date:day(r['Garmin local date']),source:s(r.Source),steps:num(r.Steps),sleep:num(r['Sleep (min)']),restHR:num(r['Resting HR (bpm)']),hrv:num(r['Overnight HRV (ms)']),activities:num(r['Garmin activities']),activityTime:num(r['Activity time (min)']),sync:s(r['Last sync (UTC)']),coverage:s(r.Coverage)})).filter(r=>r.date&&r.source==='Garmin Connect'&&!recoverySeen.has(r.date)&&recoverySeen.add(r.date)).sort(sortDate);
+ const recovery=recoveryRows.map(r=>({date:day(r['Garmin local date']),source:s(r.Source),steps:num(r.Steps),sleep:num(r['Sleep (min)']),restHR:num(r['Resting HR (bpm)']),hrv:num(r['Overnight HRV (ms)']),activities:num(r['Garmin activities']),activityTime:num(r['Activity time (min)']),sync:s(r['Last sync (UTC)']),coverage:s(r.Coverage),totalCalories:num(r['Total calories (kcal)']),activeCalories:num(r['Active calories (kcal)']),restingCalories:num(r['Resting calories (kcal)'])})).filter(r=>r.date&&r.source==='Garmin Connect'&&!recoverySeen.has(r.date)&&recoverySeen.add(r.date)).sort(sortDate);
  return {recovery,hasRecoveryTab:Boolean(raw['Recovery Data']),workouts,intervalMap,hall:hall.sort(sortDate),benchmarks,plans,notes,lifts,settings,hasWorkoutTab:workoutRows.length>0||Boolean(raw['Workout Log']?.length),missing:Object.keys(SCHEMA).filter(k=>!['Dashboard Archives','Recovery Data'].includes(k)&&!raw[k])};
 }
 export function totals(workouts){const ds=k=>sum(workouts.filter(w=>w.kind===k),w=>w.distance);const erg=ds('erg'),run=ds('run'),row=ds('row');return {erg,run,row,total:erg+run+row,seconds:sum(workouts,w=>w.time),sessions:workouts.length,days:new Set(workouts.map(w=>w.date)).size,gym:workouts.filter(w=>w.kind==='gym').length,hard:workouts.filter(hard).length}}

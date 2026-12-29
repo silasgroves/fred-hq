@@ -5,7 +5,7 @@
  * Only the approved aggregate columns are persisted. No payloads or secrets are logged.
  */
 const GARMIN_BASE = 'https://personal.connectapi.garmin.com';
-const GARMIN_HEADERS = ['Garmin local date','Source','Steps','Sleep (min)','Resting HR (bpm)','Overnight HRV (ms)','Garmin activities','Activity time (min)','Last sync (UTC)','Coverage'];
+const GARMIN_HEADERS = ['Garmin local date','Source','Steps','Sleep (min)','Resting HR (bpm)','Overnight HRV (ms)','Garmin activities','Activity time (min)','Last sync (UTC)','Coverage','Total calories (kcal)','Active calories (kcal)','Resting calories (kcal)'];
 const GARMIN_SOURCE = 'Garmin Connect';
 function garminRequest(path, auth, method) {
   if (!path.startsWith('/') || path.startsWith('//')) throw new Error('Invalid Garmin path.');
@@ -39,15 +39,15 @@ function garminNum(v, min, max) { return typeof v==='number'&&isFinite(v)&&v>=mi
 function garminDay(date, offset) { const d=new Date(date+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+offset);return d.toISOString().slice(0,10); }
 function garminBuildRows(daily,sleep,hrv,activities,from,to,now) {
   const map=new Map();
-  function record(day) { if(!day||day<from||day>to)return null;if(!map.has(day))map.set(day,{date:day,steps:null,sleep:null,rhr:null,hrv:null,count:0,seconds:0,activityDurationMissing:false});return map.get(day); }
+  function record(day) { if(!day||day<from||day>to)return null;if(!map.has(day))map.set(day,{date:day,steps:null,sleep:null,rhr:null,hrv:null,totalCalories:null,activeCalories:null,restingCalories:null,count:0,seconds:0,activityDurationMissing:false});return map.get(day); }
   // Garmin's calendarDate or activity startTimeLocal is authoritative, not a converted UTC timestamp.
-  for (const a of daily) { let d=record(garminDate(a.calendarDate));if(!d)continue;d.steps=garminNum(a.totalSteps,0,200000);d.rhr=garminNum(a.restingHeartRate,15,250); }
+  for (const a of daily) { let d=record(garminDate(a.calendarDate));if(!d)continue;d.steps=garminNum((a.movement?.steps?.value ?? a.totalSteps),0,200000);d.rhr=garminNum((a.heartRate?.restingValue ?? a.restingHeartRate),15,250);d.totalCalories=garminNum(a.calories?.burnedTotal,0,30000);d.activeCalories=garminNum(a.calories?.burnedActive,0,30000);d.restingCalories=garminNum(a.calories?.burnedResting,0,30000); }
   for (const a of sleep) { let d=record(garminDate(a.calendarDate));if(!d)continue;const sec=garminNum(a.sleepTimeSeconds,1,86400);d.sleep=sec===null?null:Math.round(sec/60); }
   for (const a of hrv) { let d=record(garminDate(a.calendarDate));if(!d)continue;d.hrv=garminNum(a.lastNightAvg,1,1000); }
   const ids=new Set();for(const a of activities){const id=a.activityId;if(id==null||ids.has(String(id)))continue;ids.add(String(id));const d=record(garminDate(a.startTimeLocal));if(!d)continue;d.count++;const seconds=garminNum(a.duration,0,604800);if(seconds===null)d.activityDurationMissing=true;else d.seconds+=seconds;}
-  return [...map.values()].filter(d=>[d.steps,d.sleep,d.rhr,d.hrv].some(v=>v!==null)||d.count>0).sort((a,b)=>a.date.localeCompare(b.date)).map(d=>{
-    const missing=['steps','sleep','rhr','hrv'].filter(k=>d[k]===null);if(d.activityDurationMissing)missing.push('activity duration');
-    return [d.date,GARMIN_SOURCE,d.steps??'',d.sleep??'',d.rhr??'',d.hrv??'',d.count,d.activityDurationMissing?'':Math.round(d.seconds/60),now,missing.length?'Missing: '+missing.join(', '):'Available'];
+  return [...map.values()].filter(d=>[d.steps,d.sleep,d.rhr,d.hrv,d.totalCalories,d.activeCalories,d.restingCalories].some(v=>v!==null)||d.count>0).sort((a,b)=>a.date.localeCompare(b.date)).map(d=>{
+    const missing=['steps','sleep','rhr','hrv'].filter(k=>d[k]===null);if(d.activityDurationMissing)missing.push('activity duration');for(const [key,label] of [['totalCalories','total kcal'],['activeCalories','active kcal'],['restingCalories','resting kcal']])if(d[key]===null)missing.push(label);
+    return [d.date,GARMIN_SOURCE,d.steps??'',d.sleep??'',d.rhr??'',d.hrv??'',d.count,d.activityDurationMissing?'':Math.round(d.seconds/60),now,missing.length?'Missing: '+missing.join(', '):'Available',d.totalCalories??'',d.activeCalories??'',d.restingCalories??''];
   });
 }
 function garminFetchRows() {
@@ -69,14 +69,14 @@ function garminSheet() {
 }
 function garminPlanUpsert(existing,incoming) {
   const indexes=new Map(), plan=[];existing.forEach((r,i)=>{if(r[1]!==GARMIN_SOURCE||!r[0])return;const k=String(r[0]);if(indexes.has(k))throw new Error('Duplicate Garmin dates in Recovery Data. Nothing written.');indexes.set(k,{index:i+2,row:r});});
-  for(const row of incoming){const prior=indexes.get(row[0]);if(prior){const previous=prior.row;for(let i=2;i<=7;i++){if(row[i]===''&&previous[i]!==''&&previous[i]!=null)throw new Error('Garmin omitted a previously recorded metric. No records were written.');}plan.push({row:prior.index,values:row});}else plan.push({row:null,values:row});}
+  for(const row of incoming){const prior=indexes.get(row[0]);if(prior){const previous=prior.row;for(const i of [2,3,4,5,6,7,10,11,12]){if(row[i]===''&&previous[i]!==''&&previous[i]!=null)throw new Error('Garmin omitted a previously recorded metric. No records were written.');}plan.push({row:prior.index,values:row});}else plan.push({row:null,values:row});}
   return plan;
 }
 function testGarminConnection() {
   garminSheet();const rows=garminFetchRows();
   // Counts only, not values, tokens, payloads, dates, names, or identifiers.
-  const counts=[2,3,4,5,6,7].map(i=>rows.filter(r=>r[i]!=='').length);
-  console.log('Garmin connection test: '+rows.length+' daily rows; field coverage counts (steps, sleep, RHR, HRV, activities, activity time): '+counts.join(', ')+'. No records written.');
+  const counts=[2,3,4,5,6,7,10,11,12].map(i=>rows.filter(r=>r[i]!=='').length);
+  console.log('Garmin connection test: '+rows.length+' daily rows; field coverage counts (steps, sleep, RHR, HRV, activities, activity time, total kcal, active kcal, resting kcal): '+counts.join(', ')+'. No records written.');
 }
 function syncGarmin() {
   const lock=LockService.getScriptLock();lock.waitLock(30000);
