@@ -1,8 +1,10 @@
-# Training HQ v1.0
-A responsive, light nine-tab rowing dashboard hosted as a static GitHub Pages site. It reads a compatible private training workbook through Google OAuth's Sheets read-only scope. No personal records, OAuth secrets or access tokens are committed. The owner approved including the master workbook ID in src/config.js; this identifier is public and does not grant access. Keep the spreadsheet Restricted. The Google OAuth client ID is a public identifier.
+# Fred HQ v1.0 / Training HQ
+Fred HQ is the private landing page for tasks, training and personal spaces, hosted at the existing static GitHub Pages address. It reads the private training workbook through Google OAuth's Sheets read-only scope; Training HQ and its November archive remain intact inside the site. No personal records, OAuth secrets or access tokens are committed. The owner approved including the master workbook ID in src/config.js; this identifier is public and does not grant access. Keep the spreadsheet Restricted. The Google OAuth client ID is a public identifier.
 
 ## Use
-Visit the deployed site and connect Google. The configured private workbook opens automatically. Google's spreadsheet sharing rules determine access. Click Refresh on the dashboard to reload the current workbook. Sign out clears all live data and access tokens from application memory. Tokens and records are never intentionally persisted or cached. The separate fictional demo works without signing in.
+Visit the deployed site and connect Google. The configured private workbook opens automatically and the Home page displays authorized tasks and training metrics. Use the Home, Tasks and Training HQ navigation. Travel, academics, diaries and Fred documents open their private Google Drive sources; Calendar and Gmail are shortcuts, not live integrations. Click Refresh to reload authorized data. Google's spreadsheet and Drive sharing rules determine access. Sign out clears all live data and access tokens from application memory. Tokens and records are never intentionally persisted or cached. The separate fictional demo works without signing in.
+
+The owner-approved `Fred HQ Links` tab in the restricted master workbook is a private Key/URL/Purpose registry. Only recognized keys and HTTPS Google document, spreadsheet and folder links are accepted. Task reads use the existing Sheets read-only scope and only the `Tasks` tab's action/status/deadline columns A:I. Missing or denied task access does not block training. No task workbook ID, private domain link, personal data, or new credentials are committed. The dashboard never writes to the task sheet. Edit tasks via Fred or the original spreadsheet.
 
 ## Local development
 Run `python3 -m http.server 8000 --bind 127.0.0.1` and open http://localhost:8000. Run `node --test tests/*.test.mjs` (Node 22+). Use synthetic data in tests. See docs/google-oauth.md for OAuth setup.
@@ -10,7 +12,8 @@ Run `python3 -m http.server 8000 --bind 127.0.0.1` and open http://localhost:800
 ## Data architecture
 - src/google-sheets.js — Google Sheets metadata and bounded-column data adapter.
 - src/model.js — normalized workbook rows, workout and benchmark calculations.
-- src/dashboard.js — nine interactive views.
+- src/dashboard.js — nine interactive training views and the separate November archive.
+- src/fred-home.js — command center, read-only tasks, and private document shortcuts.
 - src/auth-ui.js — memory-only OAuth and connection lifecycle.
 - src/config.js — approved workbook identifier (public source; no access credentials).
 - src/demo.js — entirely fictional demo fixtures.

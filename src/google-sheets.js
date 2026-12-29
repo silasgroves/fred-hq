@@ -21,20 +21,32 @@ export async function readSpreadsheetMetadata(id,token,signal,fetchImpl=fetch){
   return {title:value.properties?.title??'Spreadsheet',tabs:(value.sheets??[]).map(s=>s.properties?.title??'Untitled')};
 }
 
-import {SCHEMA} from './model.js?v=20261229.1';
+import {SCHEMA} from './model.js?v=20261229.2';
 // Only known spreadsheet tabs and their documented columns are read.
 // Values remain in memory; use formatted values for human-readable notes/dates.
 export async function readTrainingWorkbook(id,token,signal,fetchImpl=fetch){
  const meta=await readSpreadsheetMetadata(id,token,signal,fetchImpl);
- const names=Object.keys(SCHEMA).filter(name=>meta.tabs.includes(name));
+ const schema={...SCHEMA,'Fred HQ Links':2};
+ const names=Object.keys(schema).filter(name=>meta.tabs.includes(name));
  if(!names.includes('Workout Log'))throw new Error('This sheet is not a compatible training workbook (Workout Log tab missing).');
  const url=new URL('https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(id)+'/values:batchGet');
- for(const name of names)url.searchParams.append('ranges',"'"+name.replace(/'/g,"''")+"'!A:"+String.fromCharCode(64+SCHEMA[name]));
+ for(const name of names)url.searchParams.append('ranges',"'"+name.replace(/'/g,"''")+"'!A:"+String.fromCharCode(64+schema[name]));
  url.searchParams.set('valueRenderOption','FORMATTED_VALUE');
  const res=await fetchImpl(url,{headers:{Authorization:'Bearer '+token},cache:'no-store',credentials:'omit',redirect:'error',signal});
  if(!res.ok){const error=new Error('Google Sheets access failed.');error.status=res.status;throw error}
  const body=await res.json();
  return {title:meta.title,data:Object.fromEntries(names.map((name,i)=>[name,body.valueRanges?.[i]?.values??[]]))};
+}
+
+// Read the canonical task list using the already granted Sheets read-only scope.
+// Exclude notes, source URLs and completion archive; no task data leaves the session.
+export async function readFredTasks(pointer,token,signal,fetchImpl=fetch){
+ const id=spreadsheetId(pointer);
+ const url=new URL('https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(id)+'/values/'+encodeURIComponent("'Tasks'!A:I"));
+ url.searchParams.set('valueRenderOption','FORMATTED_VALUE');
+ const res=await fetchImpl(url,{headers:{Authorization:'Bearer '+token},cache:'no-store',credentials:'omit',redirect:'error',signal});
+ if(!res.ok){const e=Error('Task access failed');e.status=res.status;throw e}
+ const body=await res.json();return body.values??[];
 }
 
 const NOV_SCHEMA={'Settings':3,'Workout Log':10,'Weekly Schedule':6,'Exceptions':6,'Daily Status':11,'Dashboard Data':3};

@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {parseRegistry,parseTasks,prioritize} from '../src/fred-home.js';
+import {readFredTasks,readTrainingWorkbook} from '../src/google-sheets.js';
+const id='synthetic_private_sheet_123456', url='https://docs.google.com/spreadsheets/d/'+id+'/edit';
+const header=['Task ID','Action','Domain','Status','Priority','Today','Due date','Due time / zone','Recurrence'];
+const source=[header,['F-DEMO-1','Example task','Academic','Open','Normal','No','','','None'],['F-DEMO-2','Example priority','Other','Open','High','Yes','12/29/2026','JST','Weekly'],['F-DEMO-3','Example waiting','Travel','Waiting','Normal','No','','','None']];
+const registry=[['Key','URL'],['tasks',url],['travel','https://drive.google.com/drive/folders/synthetic_travel_1234567890'],['diaries','https://bad.example/secret'],['manual','javascript:alert(1)'],['unrecognized',url]];
+const links=parseRegistry(registry);assert.equal(links.tasks,url);assert.equal(Object.keys(links).length,2);assert.ok(!parseRegistry([...registry,['tasks',url]]).tasks);assert.deepEqual(parseRegistry([['Wrong','URL'],['tasks',url]]),{});
+const tasks=parseTasks(source);assert.equal(tasks.length,3);assert.equal(tasks[0].due,'');assert.equal(tasks[1].due,'2026-12-29');assert.equal(prioritize(tasks,'2026-12-29')[0].id,'F-DEMO-2');assert.equal(parseTasks([...source,source[1]]).length,3);assert.throws(()=>parseTasks([]));assert.throws(()=>parseTasks([['wrong']]));
+let count=0;const fetched=await readFredTasks(url,'fake',undefined,async(u,o)=>{count++;assert.equal(u.hostname,'sheets.googleapis.com');assert.equal(decodeURIComponent(u.pathname.split('/values/')[1]),"'Tasks'!A:I");assert.equal(o.headers.Authorization,'Bearer fake');assert.equal(o.cache,'no-store');assert.equal(o.credentials,'omit');assert.equal(o.redirect,'error');return {ok:true,json:async()=>({values:source})}});assert.equal(count,1);assert.deepEqual(fetched,source);
+await assert.rejects(readFredTasks(url,'fake',undefined,async()=>({ok:false,status:403})),e=>e.status===403);
+let trainingCalls=0;const loaded=await readTrainingWorkbook(id,'fake',undefined,async(u,o)=>{trainingCalls++;if(trainingCalls===1)return {ok:true,json:async()=>({properties:{title:'Synthetic workbook'},sheets:[{properties:{title:'Workout Log'}},{properties:{title:'Fred HQ Links'}},{properties:{title:'Other private tab'}}]})};assert.deepEqual(u.searchParams.getAll('ranges'),["'Workout Log'!A:Q","'Fred HQ Links'!A:B"]);return {ok:true,json:async()=>({valueRanges:[{values:[]},{values:registry}]})}});assert.deepEqual(loaded.data['Fred HQ Links'],registry);
+console.log('Fred registry validation, task parsing, priority and bounded authenticated reads passed.');

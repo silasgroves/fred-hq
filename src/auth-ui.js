@@ -1,8 +1,9 @@
-import {READ_SCOPE,isClientId,readTrainingWorkbook,readNovemberArchive} from './google-sheets.js?v=20261229.1';
-import {MASTER_SPREADSHEET_ID} from './config.js?v=20261229.1';
-import {buildModel} from './model.js?v=20261229.1';
-import {openDashboard,closeDashboard} from './dashboard.js?v=20261229.1';
-import {demoWorkbook} from './demo.js?v=20261229.1';
+import {READ_SCOPE,isClientId,readTrainingWorkbook,readNovemberArchive,readFredTasks} from './google-sheets.js?v=20261229.2';
+import {MASTER_SPREADSHEET_ID} from './config.js?v=20261229.2';
+import {buildModel} from './model.js?v=20261229.2';
+import {openDashboard,closeDashboard} from './dashboard.js?v=20261229.2';
+import {demoWorkbook} from './demo.js?v=20261229.2';
+import {parseRegistry,parseTasks} from './fred-home.js?v=20261229.2';
 const $=id=>document.getElementById(id);
 // OAuth client ID is a public identifier, not a client secret.
 const DEFAULT_CLIENT_ID='193908754147-8tucgrfifc1s9sbdjukli1po106b0utv.apps.googleusercontent.com';
@@ -51,6 +52,10 @@ async function access(refresh=false){
    if(attempt!==generation||ctl.signal.aborted)return;
    if(Date.now()>=expiresAt){clearSession('Authorization expired. Connect Google again.');return}
    const model=buildModel(result.data);
+   const links=parseRegistry(result.data['Fred HQ Links']);
+   model.hq={links,tasks:null,taskError:false};
+   if(links.tasks){try{model.hq.tasks=parseTasks(await readFredTasks(links.tasks,token,ctl.signal))}
+   catch(e){if(e.status===401)throw e;model.hq.taskError=true}}
    try{model.november=await readNovemberArchive(result.data['Dashboard Archives'],token,ctl.signal)}
    catch(e){if(e.status===401)throw e;model.novemberError=true}
    if(attempt!==generation||ctl.signal.aborted)return;
@@ -68,7 +73,7 @@ $('load-sheet').addEventListener('click',()=>access());
 $('refresh').addEventListener('click',()=>access(true));
 $('disconnect').addEventListener('click',()=>clearSession());
 $('exit').addEventListener('click',()=>clearSession());
-$('demo').addEventListener('click',()=>{clearSession('Fictional demo closed.');openDashboard(buildModel(demoWorkbook()),'Fictional test data',true)});
+$('demo').addEventListener('click',()=>{clearSession('Fictional demo closed.');const model=buildModel(demoWorkbook());model.hq={links:{},tasks:[{id:'DEMO-1',action:'Review notes for a history project',domain:'Academic',status:'Open',priority:'Normal',today:true,due:'',dueTime:'',recurrence:'None'},{id:'DEMO-2',action:'Check the equipment checklist',domain:'Travel',status:'Waiting',priority:'Normal',today:false,due:'',dueTime:'',recurrence:'None'}]};openDashboard(model,'Fictional test data',true)});
 addEventListener('pagehide',()=>clearSession('Session cleared. Reconnect Google.'));
 addEventListener('pageshow',()=>{if(token&&Date.now()>=expiresAt)clearSession('Authorization expired.')});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&token&&Date.now()>=expiresAt)clearSession('Authorization expired.')});
