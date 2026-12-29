@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import fs from 'node:fs';
+import {buildModel,totals} from '../src/model.js';
+import {readTrainingWorkbook} from '../src/google-sheets.js';
+const date='2026-12-28', date2='2026-12-29', logged=[], api=[];
+const headers=['Garmin local date','Source','Steps','Sleep (min)','Resting HR (bpm)','Overnight HRV (ms)','Garmin activities','Activity time (min)','Last sync (UTC)','Coverage'];
+let sheetRows=[headers], actualWrites=0, fail=false;
+const sample={
+ '/usersummary-service/v2/dailysummaries':{data:[{calendarDate:date,totalSteps:0,restingHeartRate:54,displayName:'Never save this',totalKilocalories:999},{calendarDate:date2,totalSteps:1234,restingHeartRate:null}]},
+ '/sleep-service/sleep/dailySleepSummariesByDate':[{calendarDate:date,sleepTimeSeconds:28800,averageSpO2Value:99}],
+ '/hrv-service/hrv/daily/2026-12-02/2026-12-29':{hrvSummaries:[{calendarDate:date,lastNightAvg:46,weeklyAvg:45}]},
+ '/activitylist-service/activities/search/activities':[{activityId:100,startTimeLocal:date+'T08:30:00',duration:3600,startLatitude:99,activityName:'do not save'},{activityId:100,startTimeLocal:date+'T08:30:00',duration:3600}]};
+const sheet={getLastRow:()=>sheetRows.length,getMaxRows:()=>1000,getRange:(row,col,n,w)=>({getDisplayValues:()=>sheetRows.slice(row-1,row-1+n),getValues:()=>sheetRows.slice(row-1,row-1+n),setValues(v){actualWrites++;for(let i=0;i<v.length;i++)sheetRows[row-1+i]=v[i]}})};
+const ctx=vm.createContext({console:{log:s=>logged.push(s)},PropertiesService:{getScriptProperties:()=>({getProperty:()=> 'fake-test-key'})},Utilities:{formatDate:()=>date2},Session:{getScriptTimeZone:()=> 'Asia/Tokyo'},SpreadsheetApp:{getActiveSpreadsheet:()=>({getSheetByName:()=>sheet}),flush(){}},LockService:{getScriptLock:()=>({waitLock(){},releaseLock(){}})},UrlFetchApp:{fetch(url,o){const u=new URL(url);assert.equal(u.hostname,'personal.connectapi.garmin.com');assert(!url.includes('fake-test-key'));assert.equal(o.followRedirects,false);assert.equal(o.validateHttpsCertificates,true);api.push(u.pathname);if(u.pathname.startsWith('/personalapitoken')){assert.equal(o.headers.Authorization,'ApiKey fake-test-key');return {getResponseCode:()=>200,getContentText:()=> 'fake.jwt.signature'}}assert.equal(o.headers.Authorization,'Bearer fake.jwt.signature');return {getResponseCode:()=>fail?401:200,getContentText:()=>JSON.stringify(sample[u.pathname])}}}});
+vm.runInContext(fs.readFileSync(new URL('../integrations/garmin-sync.gs',import.meta.url),'utf8'),ctx);
+ctx.testGarminConnection();assert.equal(actualWrites,0);assert.equal(sheetRows.length,1);assert(logged[0].includes('No records written'));
+ctx.syncGarmin();assert.equal(sheetRows.length,3);assert.deepEqual(Array.from(sheetRows[1].slice(0,8)),[date,'Garmin Connect',0,480,54,46,1,60]);assert.deepEqual(Array.from(sheetRows[2].slice(0,8)),[date2,'Garmin Connect',1234,'','','',0,0]);assert(!JSON.stringify(sheetRows).includes('Never save'));assert(!JSON.stringify(sheetRows).includes('do not save'));assert(!JSON.stringify(logged).includes('fake-test-key'));assert(!JSON.stringify(logged).includes('fake.jwt'));
+ctx.syncGarmin();assert.equal(sheetRows.length,3);const previous=JSON.stringify(sheetRows);fail=true;assert.throws(()=>ctx.syncGarmin(),/HTTP 401/);assert.equal(JSON.stringify(sheetRows),previous);
+const m=buildModel({'Recovery Data':sheetRows,'Workout Log':[['Workout ID','Date','Activity','Distance (m)'],['demo',date,'Erg',1000]]});assert.equal(m.recovery.length,2);assert.equal(m.recovery[1].steps,0);assert.equal(m.recovery[0].sleep,null);assert.equal(totals(m.workouts).total,1000);assert.equal(totals(m.workouts).sessions,1);assert.equal(buildModel({}).recovery.length,0);
+let calls=0;const got=await readTrainingWorkbook('synthetic_private_sheet_123456','fake',undefined,async(url,options)=>{assert.equal(options.headers.Authorization,'Bearer fake');if(++calls===1)return{ok:true,json:async()=>({sheets:[{properties:{title:'Workout Log'}},{properties:{title:'Recovery Data'}},{properties:{title:'Other Private Data'}}]})};assert.deepEqual(url.searchParams.getAll('ranges'),["'Workout Log'!A:Q","'Recovery Data'!A:J"]);return{ok:true,json:async()=>({valueRanges:[{values:[]},{values:sheetRows}]})}});assert.equal(got.data['Recovery Data'].length,3);
+console.log('Garmin mock: raw JWT, approved aggregation, missing metrics, zero steps, deduplication, dry run, authorization failure, private read, separated training totals passed.');
