@@ -21,7 +21,7 @@ export async function readSpreadsheetMetadata(id,token,signal,fetchImpl=fetch){
   return {title:value.properties?.title??'Spreadsheet',tabs:(value.sheets??[]).map(s=>s.properties?.title??'Untitled')};
 }
 
-import {SCHEMA} from './model.js?v=20261230.2';
+import {SCHEMA} from './model.js?v=20261230.3';
 // Only known spreadsheet tabs and their documented columns are read.
 // Values remain in memory; use formatted values for human-readable notes/dates.
 export async function readTrainingWorkbook(id,token,signal,fetchImpl=fetch){

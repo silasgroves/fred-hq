@@ -1,7 +1,7 @@
 // Spreadsheet values are processed exclusively inside the authorized browser session.
 export const SCHEMA={
  'Settings':3,'Workout Log':17,'Training Plan':5,'Notes & Rest Days':3,'Daily Summary':7,
- 'Dashboard Data':3,'Intervals':9,'Hall of Pain':7,'Strength Log':9,'Benchmarks':9,'Historical Hall of Pain':17,'Dashboard Archives':3,'Recovery Data':13,'Garmin Activities':15,'Concept2 Workouts':21
+ 'Dashboard Data':3,'Intervals':9,'Hall of Pain':7,'Strength Log':9,'Benchmarks':9,'Historical Hall of Pain':17,'Dashboard Archives':3,'Recovery Data':13,'Garmin Activities':15,'Concept2 Workouts':21,'Apple Health Data':9
 };
 export const num=v=>{if(v===null||v===undefined||String(v).trim()==='')return null;const n=Number(String(v).replace(/,/g,''));return Number.isFinite(n)?n:null};
 export function day(v){
@@ -123,8 +123,21 @@ export function buildModel(raw){
  const concept2=rows('Concept2 Workouts').map(r=>({id:s(r['Concept2 workout ID']),date:day(r['Workout date']),machine:s(r.Machine),type:s(r['Workout type']),distance:num(r['Work distance (m)']),time:num(r['Work duration (s)']),pace:num(r['Pace /500m (s)']),spm:num(r.SPM),drag:num(r['Drag factor']),hr:num(r['Avg HR']),maxHR:num(r['Max HR']),restDistance:num(r['Rest distance (m)']),restTime:num(r['Rest duration (s)']),verified:s(r.Verified),zones:[1,2,3,4,5].map(i=>num(r['Zone '+i+' (s)'])),segments:concept2Segments(r['Segments JSON']),sync:s(r['Last sync (UTC)'])})).filter(a=>a.date&&/^c2:\d+$/.test(a.id)&&!c2Seen.has(a.id)&&c2Seen.add(a.id)).sort(sortDate);
  const reconciled=reconcileGarmin(reconcileConcept2(workouts,concept2,intervalMap),activities);
  const recoveryRows=rows('Recovery Data');const recoverySeen=new Set();
- const recovery=recoveryRows.map(r=>({date:day(r['Garmin local date']),source:s(r.Source),steps:num(r.Steps),sleep:num(r['Sleep (min)']),restHR:num(r['Resting HR (bpm)']),hrv:num(r['Overnight HRV (ms)']),activities:num(r['Garmin activities']),activityTime:num(r['Activity time (min)']),sync:s(r['Last sync (UTC)']),coverage:s(r.Coverage),totalCalories:num(r['Total calories (kcal)']),activeCalories:num(r['Active calories (kcal)']),restingCalories:num(r['Resting calories (kcal)'])})).filter(r=>r.date&&r.source==='Garmin Connect'&&!recoverySeen.has(r.date)&&recoverySeen.add(r.date)).sort(sortDate);
- return {concept2,hasConcept2Tab:Boolean(raw['Concept2 Workouts']),activities,hasActivitiesTab:Boolean(raw['Garmin Activities']),officialWorkouts:workouts,recovery,hasRecoveryTab:Boolean(raw['Recovery Data']),workouts:reconciled,intervalMap,hall:hall.sort(sortDate),benchmarks,plans,notes,lifts,settings,hasWorkoutTab:workoutRows.length>0||Boolean(raw['Workout Log']?.length),missing:Object.keys(SCHEMA).filter(k=>!['Dashboard Archives','Recovery Data','Garmin Activities','Concept2 Workouts'].includes(k)&&!raw[k])};
+ const garminRecovery=recoveryRows.map(r=>({date:day(r['Garmin local date']),source:s(r.Source),steps:num(r.Steps),sleep:num(r['Sleep (min)']),restHR:num(r['Resting HR (bpm)']),hrv:num(r['Overnight HRV (ms)']),activities:num(r['Garmin activities']),activityTime:num(r['Activity time (min)']),sync:s(r['Last sync (UTC)']),coverage:s(r.Coverage),totalCalories:num(r['Total calories (kcal)']),activeCalories:num(r['Active calories (kcal)']),restingCalories:num(r['Resting calories (kcal)'])})).filter(r=>r.date&&r.source==='Garmin Connect'&&!recoverySeen.has(r.date)&&recoverySeen.add(r.date)).sort(sortDate);
+ const appleSeen=new Set();
+ const appleHealth=rows('Apple Health Data').map(r=>({date:day(r['Local date']),offset:s(r['Day offset']),source:s(r.Source),steps:num(r.Steps),sleep:num(r['Sleep (min)']),restHR:num(r['Resting HR (bpm)']),walkingDistance:num(r['Walking/running distance (m)']),flights:num(r['Flights climbed']),sync:s(r['Last refresh (UTC)'])})).filter(r=>r.date&&r.source==='Apple Health'&&/^[+-]\d{2}:\d{2}$/.test(r.offset)&&!appleSeen.has(r.date)&&appleSeen.add(r.date)).sort(sortDate);
+ // The recovery presentation merges only missing values, never adds across sources.
+ const recoveryMap=new Map(garminRecovery.map(r=>[r.date,{...r,metricSources:Object.fromEntries(['steps','sleep','restHR','hrv','totalCalories','activeCalories','restingCalories'].filter(k=>r[k]!=null).map(k=>[k,'Garmin Connect']))}]));
+ for(const a of appleHealth){
+   const existing=recoveryMap.get(a.date);
+   const r=existing??{date:a.date,source:'Apple Health',sync:a.sync,metricSources:{}};
+   for(const key of ['steps','sleep','restHR','walkingDistance','flights'])if(r[key]==null&&a[key]!=null){r[key]=a[key];r.metricSources[key]='Apple Health'}
+   r.appleOffset=a.offset;r.appleSync=a.sync;
+   if(existing&&Object.values(r.metricSources).includes('Apple Health'))r.source='Garmin + Apple Health';
+   recoveryMap.set(a.date,r);
+ }
+ const recovery=[...recoveryMap.values()].sort(sortDate);
+ return {appleHealth,hasAppleHealthTab:Boolean(raw['Apple Health Data']),garminRecovery,concept2,hasConcept2Tab:Boolean(raw['Concept2 Workouts']),activities,hasActivitiesTab:Boolean(raw['Garmin Activities']),officialWorkouts:workouts,recovery,hasRecoveryTab:Boolean(raw['Recovery Data']),workouts:reconciled,intervalMap,hall:hall.sort(sortDate),benchmarks,plans,notes,lifts,settings,hasWorkoutTab:workoutRows.length>0||Boolean(raw['Workout Log']?.length),missing:Object.keys(SCHEMA).filter(k=>!['Dashboard Archives','Recovery Data','Garmin Activities','Concept2 Workouts','Apple Health Data'].includes(k)&&!raw[k])};
 }
 export function totals(workouts){const ds=k=>sum(workouts.filter(w=>w.kind===k),w=>w.distance);const erg=ds('erg'),run=ds('run'),row=ds('row');return {erg,run,row,total:erg+run+row,seconds:sum(workouts,w=>w.time),sessions:workouts.length,days:new Set(workouts.map(w=>w.date)).size,gym:workouts.filter(w=>w.kind==='gym').length,hard:workouts.filter(hard).length}}
 export function series(workouts,days,end=today()){return Array.from({length:days},(_,i)=>{const date=addDays(end,i-days+1);return {date,...totals(workouts.filter(w=>w.date===date))}})}

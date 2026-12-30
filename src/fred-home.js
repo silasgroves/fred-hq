@@ -1,5 +1,5 @@
 // Fred HQ reads only authorized data in memory. The registry is in a private workbook.
-import {day,today,totals,km} from './model.js?v=20261230.2';
+import {day,today,totals,km} from './model.js?v=20261230.3';
 
 const allowedKeys=new Set(['tasks','training_log','training_folder','travel','academic','diaries','hq','activity','instructions','manual']);
 const text=v=>String(v??'').trim();
