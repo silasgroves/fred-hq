@@ -63,7 +63,7 @@ export function renderHome(model,go,demo=false){
  root.append(add(el('div','fred-top-grid'),taskPanel(hq,go),training));
  const modules=el('div','fred-modules');
  const card=(icon,title,description,key,fallback)=>moduleCard(icon,title,description,demo&&key?el('span','fred-unavailable','Fictional demo'):link('Open ↗',links[key]||fallback));
- modules.append(card('📅','Calendar','See your appointments and commitments',null,'https://calendar.google.com/calendar/'),moduleCard('✈️','Travel','Trip guides, bookings and itineraries',btn('Open Travel',()=>go('Travel'))),moduleCard('🎓','Hamilton HQ','College planning and academic resources',btn('Open Hamilton HQ',()=>go('Hamilton'))),moduleCard('📓','My Diary','Personal diary entries and daily activity index',btn('Open My Diary',()=>go('Diary'))),card('📁','HQ files','All of Fred’s canonical resources','hq'),card('✉️','Gmail','Open your inbox',null,'https://mail.google.com/mail/'));
+ modules.append(card('📅','Calendar','See your appointments and commitments',null,'https://calendar.google.com/calendar/'),moduleCard('✈️','Travel HQ','Trip guides, bookings and itineraries',btn('Open Travel HQ',()=>go('Travel'))),moduleCard('🎓','Hamilton HQ','College planning and academic resources',btn('Open Hamilton HQ',()=>go('Hamilton'))),moduleCard('📓','My Diary','Personal diary entries and daily activity index',btn('Open My Diary',()=>go('Diary'))),card('📁','HQ files','All of Fred’s canonical resources','hq'),card('✉️','Gmail','Open your inbox',null,'https://mail.google.com/mail/'));
  root.append(add(el('section','fred-modules-section'),el('h2','','Your spaces'),modules));
  if(!demo&&Object.keys(links).length)root.append(add(el('div','fred-resources'),el('b','','Fred resources'),link('Instructions ↗',links.instructions),link('Operating manual ↗',links.manual),link('Activity index ↗',links.activity),link('Training folder ↗',links.training_folder)));
  return root;
@@ -98,7 +98,7 @@ export function renderDiary(model,go,demo=false){
 export function renderTravel(model,go,demo=false){
  const hq=model.hq??{links:{},tasks:null},links=hq.links??{},root=el('div','fred-home');
  const related=prioritize(hq.tasks??[]).filter(t=>t.status!=='Done'&&/\btravel\b/i.test(t.domain));
- root.append(add(el('section','domain-hero travel-hero'),add(el('div'),el('h1','','Travel'),el('p','','Trips, itineraries and travel planning.')),el('span','domain-monogram','✈')));
+ root.append(add(el('section','domain-hero travel-hero'),add(el('div'),el('h1','','Travel HQ'),el('p','','Trips, itineraries and travel planning.')),el('span','domain-monogram','✈')));
  const tasks=add(el('section','fred-panel'),add(el('div','fred-panel-head'),el('h2','','Travel tasks'),hq.tasks==null?null:el('span','fred-count',related.length+' active')));
  tasks.append(...(related.length?related.map(taskRow):[el('p','fred-empty',hq.tasks==null?'Task data unavailable.':'No active travel tasks.')]),add(el('div','fred-panel-actions'),btn('View all tasks',()=>go('Tasks'))));
  const resources=add(el('section','fred-panel'),el('h2','','Travel resources'),add(el('div','domain-links'),moduleCard('📁','Travel folder','Your existing private trip documents.',demo?el('span','fred-unavailable','Fictional demo'):link('Open private folder ↗',links.travel)),moduleCard('📅','Calendar','Reservations and travel commitments.',link('Open Google Calendar ↗','https://calendar.google.com/calendar/'))));

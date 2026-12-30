@@ -1,5 +1,5 @@
 import {today,addDays,totals,series,km,seconds,duration,watts,recordGroups,finishing,hard,num,buildModel} from './model.js?v=20261230.5';
-import {renderHome,renderTasks,renderHamilton,renderDiary,renderTravel} from './fred-home.js?v=20261230.5';
+import {renderHome,renderTasks,renderHamilton,renderDiary,renderTravel} from './fred-home.js?v=20261230.7';
 const $=id=>document.getElementById(id);
 let model=null,active='Home',isDemo=false,calMonth=today().slice(0,7),calDay=today(),filterActivity='All',filterClass='All',filterTeam='All',filterStart='',filterEnd='',hallFilter='All',hallScope='All',range=14,rivalTargets={},novFilter='All',novHallFilter='All';
 const colors={erg:'#17a398',run:'#6a91f2',row:'#a784e7'};
