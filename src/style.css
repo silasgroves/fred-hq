@@ -113,3 +113,105 @@ table td details summary{color:#17686c;cursor:pointer;font-weight:650}
 .week-preview-day.today{border:2px solid #308c8b}
 #view>div>section.card:has(.week-preview){margin-bottom:18px}
 @media(max-width:690px){.fred-nav{grid-template-columns:repeat(6,minmax(0,1fr))}.fred-nav-button{grid-column:span 2}.fred-nav-button:nth-child(-n+2){grid-column:span 3}.group-tab{font-size:11px;padding:9px 3px}.week-preview{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.week-preview-day{padding:8px;min-height:75px}.week-preview-day strong{font-size:18px}}
+
+/* Fred glass finish — visual-only layer. Existing dimensions, grids and navigation untouched. */
+:root{
+ --ink:#14283b;--muted:#50677b;--teal:#126e76;
+ --card:rgba(255,255,255,.61);--border:rgba(134,163,187,.30);
+ --shadow:0 14px 32px rgba(35,62,86,.105),0 3px 7px rgba(35,62,86,.045);
+}
+body{
+ background:
+ radial-gradient(ellipse at 8% 2%,rgba(118,202,191,.42),transparent 43%),
+ radial-gradient(ellipse at 94% 11%,rgba(171,178,236,.42),transparent 45%),
+ radial-gradient(ellipse at 76% 83%,rgba(169,214,225,.37),transparent 46%),
+ radial-gradient(ellipse at 11% 95%,rgba(236,222,204,.46),transparent 43%),
+ linear-gradient(145deg,#e8f1f4 0%,#f4f6fb 54%,#e4edf4 100%);
+}
+.app-header{
+ background:linear-gradient(115deg,rgba(255,255,255,.68),rgba(246,251,253,.43) 65%,rgba(225,235,250,.66));
+ border-bottom-color:rgba(255,255,255,.92);
+ box-shadow:0 5px 20px rgba(31,61,85,.08),inset 0 1px 0 #fff;
+ backdrop-filter:blur(24px) saturate(160%);-webkit-backdrop-filter:blur(24px) saturate(160%);
+}
+/* Original cut-glass Fred mark: faceted F, with a bevel and a calm teal rim. */
+.monogram{
+ position:relative;isolation:isolate;overflow:hidden;color:transparent;
+ background:radial-gradient(ellipse at 22% 4%,#70c4c6b0,transparent 57%),
+ linear-gradient(143deg,#457b8b 0%,#1a404e 45%,#172e45 83%);
+ border:1px solid #b6eff0b0;
+ box-shadow:0 5px 12px #1b425d35,inset 0 1px 1px #ffffff99,inset 1px 0 2px #bcf7f348,inset -1px -2px 3px #10243b75;
+}
+.monogram::before{
+ content:"";position:absolute;inset:19% 18% 16% 22%;z-index:1;pointer-events:none;
+ clip-path:polygon(0 0,100% 0,81% 24%,32% 24%,32% 43%,80% 43%,62% 65%,32% 65%,32% 91%,0 100%);
+ background:linear-gradient(139deg,#fff 0%,#d9fffa 24%,#a3e1df 46%,#f7ffff 47%,#b7e2ee 72%,#78b9d2 100%);
+ filter:drop-shadow(0 2px 1px #0c283d50);
+}
+.monogram::after{
+ content:"";position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(115deg,#ffffff35 0%,#ffffff0d 27%,transparent 28%,transparent 73%,#d6f9ff18 100%);
+}
+.fred-hero-mark{
+ color:#dcfaf4;background:linear-gradient(145deg,#ffffff29,#ffffff08);
+ border-color:#d5fffc5c;box-shadow:inset 0 1px 1px #fff6,0 6px 20px #102b3e35;
+ text-shadow:0 2px 0 #132c3d55,0 0 19px #baf6f44b;
+}
+.fred-nav,.group-nav{
+ background:linear-gradient(145deg,rgba(243,252,255,.50),rgba(191,213,231,.37) 60%,rgba(235,241,255,.55));
+ border-color:rgba(255,255,255,.82);
+ box-shadow:inset 0 2px 5px rgba(44,80,109,.11),inset 0 -1px 0 rgba(255,255,255,.75),0 7px 18px #27496012;
+ backdrop-filter:blur(18px) saturate(148%);-webkit-backdrop-filter:blur(18px) saturate(148%);
+}
+.fred-nav-button[aria-current=page],.group-tab.active{
+ background:linear-gradient(145deg,#ffffffda,#f4feff99 49%,#dfeaf6a8);
+ border-color:rgba(255,255,255,.95);
+ box-shadow:0 4px 10px #284a6625,inset 0 1px 1px #fff,inset 0 -1px 0 #a9c5d838;
+ color:#14434c;
+}
+.fred-nav-button:hover:not([aria-current=page]){background:#fcffff76}
+.card,.fred-panel,.fred-module,.login-card{
+ background:linear-gradient(152deg,rgba(255,255,255,.83),rgba(252,255,255,.59) 48%,rgba(236,247,253,.55));
+ border-color:rgba(255,255,255,.91);
+ box-shadow:var(--shadow),inset 0 1px 1px #fff,inset 0 -1px 0 #a9c2d32e;
+ backdrop-filter:blur(21px) saturate(145%);-webkit-backdrop-filter:blur(21px) saturate(145%);
+}
+.card>.card,.domain-links .fred-module{
+ background:linear-gradient(150deg,#ffffffae,#e5f2f77d);
+ border-color:#ffffffd9;box-shadow:inset 0 1px 1px #fff,0 3px 8px #27496009;
+}
+.metric{
+ background:linear-gradient(145deg,#ffffffba 0%,color-mix(in srgb,var(--tint,#edf2f5) 68%,transparent) 100%);
+ border-color:#ffffffdf;
+ box-shadow:var(--shadow),inset 0 1px 1px #fff,inset 0 -1px 0 #a9c2d32b;
+ backdrop-filter:blur(16px) saturate(145%);-webkit-backdrop-filter:blur(16px) saturate(145%);
+}
+.training-hero,.fred-hero,.domain-hero{
+ background:radial-gradient(ellipse at 10% 0%,#70c6c250,transparent 57%),linear-gradient(130deg,#21495b,#20394f 62%,#46667d);
+ border-color:#b6e8e952;
+ box-shadow:0 13px 32px #1a394335,inset 0 1px 1px #e1ffff54,inset 0 -1px 0 #0c263d20;
+}
+.hamilton-hero{background:radial-gradient(ellipse at 8% 0%,#a7caf953,transparent 54%),linear-gradient(135deg,#244664,#3d5d79 74%,#637791)}
+.diary-hero{background:radial-gradient(ellipse at 8% 0%,#d6c2f548,transparent 54%),linear-gradient(135deg,#5f506e,#746581 70%,#8a7b92)}
+.travel-hero{background:radial-gradient(ellipse at 8% 0%,#98e7d953,transparent 54%),linear-gradient(135deg,#27665e,#397c79 70%,#729b92)}
+.training-hero-stat,.domain-monogram{
+ background:linear-gradient(145deg,#e4ffff2e,#ffffff0b);
+ border-color:#e2ffff59;box-shadow:inset 0 1px 1px #fff5,inset 0 -1px 0 #0e30402a,0 6px 18px #102c4020;
+ backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+}
+button.primary{background:linear-gradient(155deg,#348f94,#12636c);border-color:#b6f0ec48;box-shadow:0 4px 9px #14636a35,inset 0 1px 1px #e5ffff77}
+button.secondary,.training-picker,input,select{background:linear-gradient(145deg,#ffffffce,#dcebf479);border-color:#fbffffd9;box-shadow:inset 0 1px 1px #fff,0 3px 7px #284c6410}
+.week-preview-day{background:linear-gradient(145deg,#ffffff80,#e1edf59e);border-color:#e8f7fff0;box-shadow:inset 0 1px 0 #fff9,0 2px 5px #3152690a}
+.week-preview-day.steady{background:linear-gradient(145deg,#effcf5b8,#bce4d6bc)}
+.week-preview-day.intense{background:linear-gradient(145deg,#fff6ecce,#f5d1b7a1)}
+.week-preview-day.plan{background:linear-gradient(145deg,#f1f4ffcb,#cbd9fab8)}
+.week-preview-day.rest{background:linear-gradient(145deg,#f7f6fcd0,#dadce9b8)}
+.week-preview-day.today{border-color:#258787;box-shadow:inset 0 1px 0 #fff,0 2px 6px #237a7a22}
+.bar-track{background:linear-gradient(90deg,#dbe6eea8,#e5edf3b5);box-shadow:inset 0 1px 3px #4368800d}
+.bar-segment{box-shadow:inset 1px 0 0 #ffffff2a,inset -1px 0 0 #142b3910}
+.mini-cards>div{box-shadow:inset 0 1px 0 #fff,0 7px 17px #24485e13;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+@media(prefers-reduced-transparency:reduce){
+ .card,.fred-panel,.fred-module,.login-card,.metric,.app-header{background:#f6fafc;backdrop-filter:none;-webkit-backdrop-filter:none}
+ .fred-nav,.group-nav{background:#e5edf4}
+}
+@media(forced-colors:active){.monogram{color:CanvasText}.monogram::before,.monogram::after{display:none}}
