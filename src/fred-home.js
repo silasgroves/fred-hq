@@ -1,5 +1,5 @@
 // Fred HQ reads only authorized data in memory. The registry is in a private workbook.
-import {day,today,totals,km} from './model.js?v=20261230.3';
+import {day,today,totals,km} from './model.js?v=20261230.4';
 
 const allowedKeys=new Set(['tasks','training_log','training_folder','travel','academic','diaries','hq','activity','instructions','manual']);
 const text=v=>String(v??'').trim();
@@ -63,16 +63,34 @@ export function renderHome(model,go,demo=false){
  root.append(add(el('div','fred-top-grid'),taskPanel(hq,go),training));
  const modules=el('div','fred-modules');
  const card=(icon,title,description,key,fallback)=>moduleCard(icon,title,description,demo&&key?el('span','fred-unavailable','Fictional demo'):link('Open ↗',links[key]||fallback));
- modules.append(card('📅','Calendar','See your appointments and commitments',null,'https://calendar.google.com/calendar/'),card('✈️','Travel','Trip guides, bookings and itineraries','travel'),card('🎓','Academics & Career','School, Hamilton, research and projects','academic'),card('📓','Diaries','Read your personal diary entries','diaries'),card('📁','HQ files','All of Fred’s canonical resources','hq'),card('✉️','Gmail','Open your inbox',null,'https://mail.google.com/mail/'));
+ modules.append(card('📅','Calendar','See your appointments and commitments',null,'https://calendar.google.com/calendar/'),card('✈️','Travel','Trip guides, bookings and itineraries','travel'),moduleCard('🎓','Hamilton HQ','College planning and academic resources',btn('Open Hamilton HQ',()=>go('Hamilton'))),moduleCard('📓','My Diary','Personal diary entries and daily activity index',btn('Open My Diary',()=>go('Diary'))),card('📁','HQ files','All of Fred’s canonical resources','hq'),card('✉️','Gmail','Open your inbox',null,'https://mail.google.com/mail/'));
  root.append(add(el('section','fred-modules-section'),el('h2','','Your spaces'),modules));
  if(!demo&&Object.keys(links).length)root.append(add(el('div','fred-resources'),el('b','','Fred resources'),link('Instructions ↗',links.instructions),link('Operating manual ↗',links.manual),link('Activity index ↗',links.activity),link('Training folder ↗',links.training_folder)));
  return root;
 }
 export function renderTasks(model,go){
  const hq=model.hq??{links:{},tasks:null};const records=prioritize(hq.tasks??[]),root=el('div','fred-home');
- root.append(add(el('div','page-heading'),add(el('div'),el('h1','','Tasks'),el('p','','Your single private action list. Read-only view.')),btn('Back to Home',()=>go('Home'))));
+ root.append(add(el('div','page-heading'),add(el('div'),el('h1','','Tasks'),el('p','','Your single private action list. Read-only view.')),btn('Overview',()=>go('Home'))));
  if(hq.links?.tasks)root.append(link('Open Fred Tasks in Google Sheets ↗',hq.links.tasks,'fred-link fred-opening'));
  if(hq.tasks===null||hq.tasks===undefined){root.append(add(el('section','fred-panel'),el('p','fred-empty',tasksMessage(hq))));return root}
  for(const [status,heading] of [['Open','Open'],['Waiting','Waiting'],['Done','Completed in active sheet']]){const list=records.filter(t=>t.status===status),panel=add(el('section','fred-panel fred-task-section'),add(el('div','fred-panel-head'),el('h2','',heading),el('span','fred-count',list.length)));panel.append(...(list.length?list.map(taskRow):[el('p','fred-empty','Nothing here.')]));root.append(panel)}
  return root;
+}
+
+export function renderHamilton(model,go,demo=false){
+ const hq=model.hq??{links:{},tasks:null},links=hq.links??{};
+ const related=prioritize(hq.tasks??[]).filter(t=>t.status!=='Done'&&/hamilton/i.test(t.domain+' '+t.action));
+ const root=el('div','fred-home');
+ root.append(add(el('section','domain-hero hamilton-hero'),add(el('div'),el('h1','','Hamilton HQ'),el('p','','College planning, commitments and academic resources.')),el('span','domain-monogram','H')));
+ const taskPanel=add(el('section','fred-panel'),add(el('div','fred-panel-head'),el('h2','','Hamilton tasks'),hq.tasks==null?null:el('span','fred-count',related.length+' active')));
+ taskPanel.append(...(related.length?related.map(taskRow):[el('p','fred-empty',hq.tasks==null?'Task data unavailable.':'No Hamilton-specific tasks in your private list.')]));
+ taskPanel.append(add(el('div','fred-panel-actions'),btn('View all tasks',()=>go('Tasks'))));
+ const resources=add(el('section','fred-panel'),el('h2','','Resources'),add(el('div','domain-links'),moduleCard('📁','Academic & Professional','Your existing college and academic files.',demo?el('span','fred-unavailable','Fictional demo'):link('Open private folder ↗',links.academic)),moduleCard('📅','Calendar','Appointments and upcoming commitments.',link('Open Google Calendar ↗','https://calendar.google.com/calendar/'))));
+ root.append(add(el('div','fred-top-grid domain-grid'),taskPanel,resources));return root;
+}
+export function renderDiary(model,go,demo=false){
+ const links=model.hq?.links??{},root=el('div','fred-home');
+ root.append(add(el('section','domain-hero diary-hero'),add(el('div'),el('h1','','My Diary'),el('p','','Your personal reflections and daily activity records.')),el('span','domain-monogram','D')));
+ root.append(add(el('div','grid-even'),moduleCard('📓','Diary entries','Open your existing private diary folder.',demo?el('span','fred-unavailable','Fictional demo'):link('Open diaries ↗',links.diaries)),moduleCard('📅','Daily Activity Index','Your record of meaningful daily events.',demo?el('span','fred-unavailable','Fictional demo'):link('Open activity index ↗',links.activity))));
+ root.append(add(el('div','notice'),el('span','','Diary content remains in your private Google Drive. This dashboard links to the existing records without requesting additional Google permissions.')));return root;
 }

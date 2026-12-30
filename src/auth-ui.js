@@ -1,9 +1,9 @@
-import {READ_SCOPE,isClientId,readTrainingWorkbook,readNovemberArchive,readFredTasks} from './google-sheets.js?v=20261230.3';
-import {MASTER_SPREADSHEET_ID} from './config.js?v=20261230.3';
-import {buildModel} from './model.js?v=20261230.3';
-import {openDashboard,closeDashboard} from './dashboard.js?v=20261230.3';
-import {demoWorkbook} from './demo.js?v=20261230.3';
-import {parseRegistry,parseTasks} from './fred-home.js?v=20261230.3';
+import {READ_SCOPE,isClientId,readTrainingWorkbook,readNovemberArchive,readFredTasks} from './google-sheets.js?v=20261230.4';
+import {MASTER_SPREADSHEET_ID} from './config.js?v=20261230.4';
+import {buildModel} from './model.js?v=20261230.4';
+import {openDashboard,closeDashboard} from './dashboard.js?v=20261230.4';
+import {demoWorkbook} from './demo.js?v=20261230.4';
+import {parseRegistry,parseTasks} from './fred-home.js?v=20261230.4';
 const $=id=>document.getElementById(id);
 // OAuth client ID is a public identifier, not a client secret.
 const DEFAULT_CLIENT_ID='193908754147-8tucgrfifc1s9sbdjukli1po106b0utv.apps.googleusercontent.com';
