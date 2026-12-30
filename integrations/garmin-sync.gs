@@ -2,10 +2,11 @@
  * Fred HQ — owner-only, container-bound Google Apps Script.
  * Install in the restricted training workbook, never deploy as a web app.
  * Store GARMIN_API_KEY in Project Settings > Script properties; never in code.
- * Only the approved aggregate columns are persisted. No payloads or secrets are logged.
+ * Only approved daily metrics and session summaries are persisted. No payloads or secrets are logged.
  */
 const GARMIN_BASE = 'https://personal.connectapi.garmin.com';
 const GARMIN_HEADERS = ['Garmin local date','Source','Steps','Sleep (min)','Resting HR (bpm)','Overnight HRV (ms)','Garmin activities','Activity time (min)','Last sync (UTC)','Coverage','Total calories (kcal)','Active calories (kcal)','Resting calories (kcal)'];
+const GARMIN_ACTIVITY_HEADERS = ["Garmin activity ID","Garmin local date","Activity type","Distance (m)","Duration (s)","Avg HR","Max HR","Elevation gain (m)","Elevation loss (m)","Zone 1 (s)","Zone 2 (s)","Zone 3 (s)","Zone 4 (s)","Zone 5 (s)","Last sync (UTC)"];
 const GARMIN_SOURCE = 'Garmin Connect';
 function garminRequest(path, auth, method) {
   if (!path.startsWith('/') || path.startsWith('//')) throw new Error('Invalid Garmin path.');
@@ -50,14 +51,14 @@ function garminBuildRows(daily,sleep,hrv,activities,from,to,now) {
     return [d.date,GARMIN_SOURCE,d.steps??'',d.sleep??'',d.rhr??'',d.hrv??'',d.count,d.activityDurationMissing?'':Math.round(d.seconds/60),now,missing.length?'Missing: '+missing.join(', '):'Available',d.totalCalories??'',d.activeCalories??'',d.restingCalories??''];
   });
 }
-function garminFetchRows() {
+function garminFetchRows(includeActivities=false) {
   const now=new Date(), today=Utilities.formatDate(now,Session.getScriptTimeZone(),'yyyy-MM-dd'), from=garminDay(today,-27), to=today;
   const token=garminToken();let query='?startDate='+from+'&endDate='+to;
   const daily=garminList(garminJson('/usersummary-service/v2/dailysummaries'+query,token),'data');
   const sleep=garminList(garminJson('/sleep-service/sleep/dailySleepSummariesByDate'+query,token),'data');
   const hrv=garminList(garminJson('/hrv-service/hrv/daily/'+from+'/'+to,token),'hrvSummaries');
   const activities=[];
-  for(let offset=0;offset<1000;offset+=20){const page=garminList(garminJson('/activitylist-service/activities/search/activities'+query+'&start='+offset+'&limit=20&excludeChildren=true',token),'data');activities.push(...page);if(page.length<20)return garminBuildRows(daily,sleep,hrv,activities,from,to,now.toISOString());}
+  for(let offset=0;offset<1000;offset+=20){const page=garminList(garminJson('/activitylist-service/activities/search/activities'+query+'&start='+offset+'&limit=20&excludeChildren=true',token),'data');activities.push(...page);if(page.length<20){const rows=garminBuildRows(daily,sleep,hrv,activities,from,to,now.toISOString());return includeActivities?{rows,activityRows:garminBuildActivityRows(activities,from,to,now.toISOString())}:rows;}}
   throw new Error('Activity page limit reached; no records were written.');
 }
 function garminSheet() {
@@ -72,22 +73,54 @@ function garminPlanUpsert(existing,incoming) {
   for(const row of incoming){const prior=indexes.get(row[0]);if(prior){const previous=prior.row;for(const i of [2,3,4,5,6,7,10,11,12]){if(row[i]===''&&previous[i]!==''&&previous[i]!=null)throw new Error('Garmin omitted a previously recorded metric. No records were written.');}plan.push({row:prior.index,values:row});}else plan.push({row:null,values:row});}
   return plan;
 }
+function garminBuildActivityRows(activities,from,to,now) {
+  const seen=new Set(),rows=[];
+  for(const a of activities){
+    const id=String(a.activityId??''),date=garminDate(a.startTimeLocal);
+    if(!/^\d+$/.test(id)||!date||date<from||date>to||seen.has(id))continue;
+    seen.add(id);
+    const type=String(a.activityType?.typeKey??'').toLowerCase();
+    const n=(v,lo,hi)=>garminNum(v,lo,hi)??'';
+    rows.push(['garmin:'+id,date,/^[a-z0-9_]{1,64}$/.test(type)?type:'unknown',n(a.distance,0,1000000),n(a.duration,0,604800),n(a.averageHR,15,250),n(a.maxHR,15,250),n(a.elevationGain,0,100000),n(a.elevationLoss,0,100000),...[1,2,3,4,5].map(z=>n(a['hrTimeInZone_'+z],0,604800)),now]);
+  }
+  return rows.sort((a,b)=>a[1].localeCompare(b[1])||a[0].localeCompare(b[0]));
+}
+function garminActivitySheet(){
+ const sheet=SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Garmin Activities');
+ if(!sheet)throw new Error('Garmin Activities tab is missing. Nothing written.');
+ const header=sheet.getRange(1,1,1,GARMIN_ACTIVITY_HEADERS.length).getDisplayValues()[0];
+ if(header.some((h,i)=>h!==GARMIN_ACTIVITY_HEADERS[i]))throw new Error('Garmin Activities schema mismatch. Nothing written.');
+ return sheet;
+}
+function garminActivityPlan(existing,incoming){
+ const map=new Map();
+ existing.forEach((r,i)=>{if(!r[0])return;if(!/^garmin:\d+$/.test(String(r[0]))||map.has(r[0]))throw new Error('Invalid or duplicate activity ID. Nothing written.');map.set(r[0],{row:i+2,values:r});});
+ return incoming.map(r=>{const prior=map.get(r[0]);if(!prior)return {row:null,values:r};const values=r.map((v,i)=>v===''&&prior.values[i]!==''&&prior.values[i]!=null?prior.values[i]:v);if(values[2]==='unknown')values[2]=prior.values[2];return {row:prior.row,values};});
+}
+function garminWritePlan(sheet,plan,width){
+ const last=sheet.getLastRow(),append=plan.filter(p=>p.row===null),required=last+append.length;
+ if(required>sheet.getMaxRows())sheet.insertRowsAfter(sheet.getMaxRows(),required-sheet.getMaxRows());
+ for(const p of plan.filter(p=>p.row!==null))sheet.getRange(p.row,1,1,width).setValues([p.values]);
+ if(append.length)sheet.getRange(last+1,1,append.length,width).setValues(append.map(p=>p.values));
+}
 function testGarminConnection() {
-  garminSheet();const rows=garminFetchRows();
+  garminSheet();garminActivitySheet();const {rows,activityRows}=garminFetchRows(true);
   // Counts only, not values, tokens, payloads, dates, names, or identifiers.
   const counts=[2,3,4,5,6,7,10,11,12].map(i=>rows.filter(r=>r[i]!=='').length);
   console.log('Garmin connection test: '+rows.length+' daily rows; field coverage counts (steps, sleep, RHR, HRV, activities, activity time, total kcal, active kcal, resting kcal): '+counts.join(', ')+'. No records written.');
+  console.log('Individual activity rows: '+activityRows.length+'; coverage (distance, duration, avg HR, max HR, elevation gain, zones 1–5): '+[3,4,5,6,7,9,10,11,12,13].map(i=>activityRows.filter(r=>r[i]!=='').length).join(', ')+'. Types: '+[...new Set(activityRows.map(r=>r[2]))].join(', ')+'. No records written.');
 }
 function syncGarmin() {
   const lock=LockService.getScriptLock();lock.waitLock(30000);
   try {
-    const sheet=garminSheet(), incoming=garminFetchRows();if(!incoming.length){console.log('No Garmin summaries available. No records written.');return;}
-    const last=sheet.getLastRow();const existing=last>1?sheet.getRange(2,1,last-1,GARMIN_HEADERS.length).getValues():[];
-    const plan=garminPlanUpsert(existing,incoming),append=plan.filter(p=>p.row===null);const required=last+append.length;
-    if(required>sheet.getMaxRows())sheet.insertRowsAfter(sheet.getMaxRows(),required-sheet.getMaxRows());
-    for(const p of plan.filter(p=>p.row!==null))sheet.getRange(p.row,1,1,GARMIN_HEADERS.length).setValues([p.values]);
-    if(append.length){const target=sheet.getRange(last+1,1,append.length,GARMIN_HEADERS.length);target.setValues(append.map(p=>p.values));}
+    const sheet=garminSheet(),activitySheet=garminActivitySheet(),{rows:incoming,activityRows}=garminFetchRows(true);
+    const last=sheet.getLastRow(),alast=activitySheet.getLastRow();
+    const existing=last>1?sheet.getRange(2,1,last-1,GARMIN_HEADERS.length).getValues():[];
+    const aexisting=alast>1?activitySheet.getRange(2,1,alast-1,GARMIN_ACTIVITY_HEADERS.length).getValues():[];
+    const plan=garminPlanUpsert(existing,incoming),activityPlan=garminActivityPlan(aexisting,activityRows);
+    garminWritePlan(sheet,plan,GARMIN_HEADERS.length);
+    garminWritePlan(activitySheet,activityPlan,GARMIN_ACTIVITY_HEADERS.length);
     SpreadsheetApp.flush();
-    console.log('Garmin sync completed: '+plan.length+' daily rows refreshed. Check private Recovery Data.');
+    console.log('Garmin sync completed: '+plan.length+' daily rows and '+activityPlan.length+' individual activity rows refreshed.');
   } finally {lock.releaseLock();}
 }

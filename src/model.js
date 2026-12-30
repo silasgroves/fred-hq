@@ -1,7 +1,7 @@
 // Spreadsheet values are processed exclusively inside the authorized browser session.
 export const SCHEMA={
  'Settings':3,'Workout Log':17,'Training Plan':5,'Notes & Rest Days':3,'Daily Summary':7,
- 'Dashboard Data':3,'Intervals':9,'Hall of Pain':7,'Strength Log':9,'Benchmarks':9,'Historical Hall of Pain':17,'Dashboard Archives':3,'Recovery Data':13
+ 'Dashboard Data':3,'Intervals':9,'Hall of Pain':7,'Strength Log':9,'Benchmarks':9,'Historical Hall of Pain':17,'Dashboard Archives':3,'Recovery Data':13,'Garmin Activities':15
 };
 export const num=v=>{if(v===null||v===undefined||String(v).trim()==='')return null;const n=Number(String(v).replace(/,/g,''));return Number.isFinite(n)?n:null};
 export function day(v){
@@ -26,6 +26,36 @@ export function category(activity){
  return /erg/.test(a)?'erg':/run|treadmill/.test(a)?'run':/row|water/.test(a)?'row':/gym|strength|lift/.test(a)?'gym':'other';
 }
 export const hard=w=>/pieces|test|hard steady|threshold|race|at\b/i.test(w.classification);
+// Explicit sport keys only. Unknown sports are visible but never inferred into rowing volume.
+export function garminKind(type){
+ if(['running','trail_running','treadmill_running','track_running','indoor_running','virtual_running','ultra_run'].includes(type))return 'run';
+ if(['indoor_rowing','indoor_rowing_v2'].includes(type))return 'erg';
+ if(['rowing','on_water_rowing','rowing_v2'].includes(type))return 'row';
+ return 'other';
+}
+const closeSession=(a,w)=>a.distance>0&&a.time>0&&w.distance>0&&w.time>0&&Math.abs(a.distance-w.distance)<=Math.max(50,w.distance*.02)&&Math.abs(a.time-w.time)<=Math.max(90,w.time*.10);
+export function reconcileGarmin(workouts,activities,seasonStart='2026-11-30'){
+ const official=workouts.map(w=>({...w})), added=[];
+ for(const a of activities){
+   a.kind=garminKind(a.type);a.status='Other sport';a.match='';
+   if(a.kind==='other')continue;
+   if(a.date<seasonStart){a.status='Outside season';continue;}
+   const same=official.filter(w=>w.date===a.date&&w.kind===a.kind);
+   const explicit=official.filter(w=>w.id===a.id);
+   if(explicit.length===1&&explicit[0].date===a.date&&explicit[0].kind===a.kind){a.status='Matched';a.match=explicit[0].id;}
+   else if(explicit.length){a.status='Review match';continue;}
+   else {
+     const matches=same.filter(w=>closeSession(a,w));
+     if(matches.length===1&&activities.filter(b=>b.date===a.date&&garminKind(b.type)===a.kind&&closeSession(b,matches[0])).length===1){a.status='Matched';a.match=matches[0].id;}
+     else if(same.length|| (['row','erg'].includes(a.kind)&&official.some(w=>w.date===a.date&&['row','erg'].includes(w.kind)))){a.status='Review match';continue;}
+     else if(!(a.distance>0&&a.time>0)){a.status='Missing distance/time';continue;}
+     else if(activities.some(b=>b.id!==a.id&&b.date===a.date&&garminKind(b.type)===a.kind&&closeSession(a,b))){a.status='Review possible duplicate';continue;}
+     else {a.status='Included';added.push({id:a.id,date:a.date,activity:{run:'Run',erg:'Erg',row:'Water rowing'}[a.kind],classification:'Garmin activity',kind:a.kind,distance:a.distance,time:a.time,pace:null,spm:null,notes:'Wearable session; official metrics remain separate',source:'Garmin Connect',hr:a.hr,maxHR:a.maxHR,zones:a.zones,garminId:a.id,team:'',cap:'',rest:'',rpe:null,drag:null});}
+   }
+   if(a.match){const w=official.find(w=>w.id===a.match);if(w){w.hr=w.hr??a.hr;w.maxHR=w.maxHR??a.maxHR;w.zones=a.zones;w.garminId=a.id;}}
+ }
+ return [...official,...added].sort(sortDate);
+}
 export function buildModel(raw){
  const rows=n=>records(raw[n]);const settings=Object.fromEntries(rows('Settings').map(r=>[s(r.Setting),s(r.Value)]));
  const workoutRows=rows('Workout Log');
@@ -39,9 +69,12 @@ export function buildModel(raw){
  const plans=rows('Training Plan').map(r=>({date:day(r.Date),session:s(r['Planned session']),prescription:s(r['Coach prescription']),cap:s(r['Rate cap']),notes:s(r.Notes)})).filter(r=>r.date).sort(sortDate);
  const notes=rows('Notes & Rest Days').map(r=>({date:day(r.Date),type:s(r.Type),notes:s(r.Notes)})).filter(r=>r.date).sort(sortDate);
  const lifts=rows('Strength Log').map(r=>({id:s(r['Workout ID']),date:day(r.Date),exercise:s(r.Exercise),set:s(r.Set),reps:num(r.Reps),weight:num(r.Weight),unit:s(r.Unit),rpe:num(r.RPE),notes:s(r.Notes)})).filter(r=>r.date&&r.exercise).sort(sortDate);
+ const activitySeen=new Set();
+ const activities=rows('Garmin Activities').map(r=>({id:s(r['Garmin activity ID']),date:day(r['Garmin local date']),type:s(r['Activity type']),distance:num(r['Distance (m)']),time:num(r['Duration (s)']),hr:num(r['Avg HR']),maxHR:num(r['Max HR']),gain:num(r['Elevation gain (m)']),loss:num(r['Elevation loss (m)']),zones:[1,2,3,4,5].map(i=>num(r['Zone '+i+' (s)'])),sync:s(r['Last sync (UTC)'])})).filter(a=>a.date&&/^garmin:\d+$/.test(a.id)&&!activitySeen.has(a.id)&&activitySeen.add(a.id)).sort(sortDate);
+ const reconciled=reconcileGarmin(workouts,activities);
  const recoveryRows=rows('Recovery Data');const recoverySeen=new Set();
  const recovery=recoveryRows.map(r=>({date:day(r['Garmin local date']),source:s(r.Source),steps:num(r.Steps),sleep:num(r['Sleep (min)']),restHR:num(r['Resting HR (bpm)']),hrv:num(r['Overnight HRV (ms)']),activities:num(r['Garmin activities']),activityTime:num(r['Activity time (min)']),sync:s(r['Last sync (UTC)']),coverage:s(r.Coverage),totalCalories:num(r['Total calories (kcal)']),activeCalories:num(r['Active calories (kcal)']),restingCalories:num(r['Resting calories (kcal)'])})).filter(r=>r.date&&r.source==='Garmin Connect'&&!recoverySeen.has(r.date)&&recoverySeen.add(r.date)).sort(sortDate);
- return {recovery,hasRecoveryTab:Boolean(raw['Recovery Data']),workouts,intervalMap,hall:hall.sort(sortDate),benchmarks,plans,notes,lifts,settings,hasWorkoutTab:workoutRows.length>0||Boolean(raw['Workout Log']?.length),missing:Object.keys(SCHEMA).filter(k=>!['Dashboard Archives','Recovery Data'].includes(k)&&!raw[k])};
+ return {activities,hasActivitiesTab:Boolean(raw['Garmin Activities']),officialWorkouts:workouts,recovery,hasRecoveryTab:Boolean(raw['Recovery Data']),workouts:reconciled,intervalMap,hall:hall.sort(sortDate),benchmarks,plans,notes,lifts,settings,hasWorkoutTab:workoutRows.length>0||Boolean(raw['Workout Log']?.length),missing:Object.keys(SCHEMA).filter(k=>!['Dashboard Archives','Recovery Data','Garmin Activities'].includes(k)&&!raw[k])};
 }
 export function totals(workouts){const ds=k=>sum(workouts.filter(w=>w.kind===k),w=>w.distance);const erg=ds('erg'),run=ds('run'),row=ds('row');return {erg,run,row,total:erg+run+row,seconds:sum(workouts,w=>w.time),sessions:workouts.length,days:new Set(workouts.map(w=>w.date)).size,gym:workouts.filter(w=>w.kind==='gym').length,hard:workouts.filter(hard).length}}
 export function series(workouts,days,end=today()){return Array.from({length:days},(_,i)=>{const date=addDays(end,i-days+1);return {date,...totals(workouts.filter(w=>w.date===date))}})}
