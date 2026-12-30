@@ -37,23 +37,50 @@ function calendarPreview(){
  return panel;
 }
 function sectionOverview(){const t=totals(model.workouts),recent=model.workouts.filter(w=>w.date>=addDays(today(),-6)&&w.date<=today());const week=totals(recent),next=[...model.plans].sort((a,b)=>a.date.localeCompare(b.date)).find(p=>p.date>=today());const g=add(el('div','grid2'),add(card('Last 14 days','Recorded distance by activity'),volumeChart(series(model.workouts,14))),add(card('Rolling 7 days','No volume quotas or missed-day penalties'),row('Recorded volume','Erg + running + water',km(week.total)),row('Work time','Recorded session duration',duration(week.seconds)),row('Hard sessions','Classification-based',week.hard),row('Gym sessions','Optional strength',week.gym)));
- return add(el('div'),add(el('div','training-hero'),add(el('div'),el('div','fred-kicker','Training HQ'),el('h1','','Overview'),el('p','',model.settings.Season||'Your training season')),add(el('div','training-hero-stat'),el('span','','Season distance'),el('strong','',km(t.total)),el('small','',t.sessions+' recorded sessions'))),add(el('div','cards overview-metrics'),metric('Erg volume',km(t.erg),'Work meters','#dbeeff'),metric('Running + water',km(t.run+t.row),'Measured distance','#dff5e9'),metric('Training time',duration(t.seconds),'Recorded durations','#eee7ff'),metric('Sessions',t.sessions,t.days+' days logged','#ffefd6')),calendarPreview(),g,add(el('div','grid2'),add(card('Next known session'),next?row(next.session,next.date+' · '+next.prescription,next.cap||''):empty('No upcoming coach session in the workbook.'),button('View training calendar',()=>go('Calendar')),el('h3','','Workout log'),el('p','','Full session history and activity imports.'),button('Open workout log',()=>go('Workouts'))),add(card('Recovery snapshot'),recoverySnapshot(),button('View recovery',()=>go('Recovery')))),add(el('div','grid-even'),add(card('Hall of Pain'),...model.hall.slice(0,3).map(h=>row(h.title,h.date,h.workout?.pace?seconds(h.workout.pace):'—')),button('Open Hall of Pain',()=>go('Hall of Pain'))),add(card('Record Room'),...recordGroups(model.benchmarks).slice(0,3).map(g=>row(g.name,g.best.date,g.best.time?seconds(g.best.time):'—')),button('See records',()=>go('Record Room')))))}
+ return add(el('div'),add(el('div','training-hero'),add(el('div'),el('div','fred-kicker','Training HQ'),el('h1','','Overview'),el('p','',model.settings.Season||'Your training season')),add(el('div','training-hero-stat'),el('span','','Season distance'),el('strong','',km(t.total)),el('small','',t.sessions+' recorded sessions'))),add(el('div','cards overview-metrics'),metric('Erg volume',km(t.erg),'Work meters','#dbeeff'),metric('Running + water',km(t.run+t.row),'Measured distance','#dff5e9'),metric('Training time',duration(t.seconds),'Recorded durations','#eee7ff'),metric('Sessions',t.sessions,t.days+' days logged','#ffefd6')),calendarPreview(),g,add(el('div','grid2'),add(card('Next known session'),next?row(next.session,next.date+' · '+next.prescription,next.cap||''):empty('No upcoming coach session in the workbook.'),button('View training calendar',()=>go('Calendar')),el('h3','','Workout log'),el('p','','Full session history and activity imports.'),button('Open workout log',()=>go('Workouts'))),add(card('Recovery snapshot'),recoverySnapshot(),button('View recovery',()=>go('Recovery')))),add(el('div','grid-even'),add(card('Hall of Pain'),...model.hall.slice(0,3).map(h=>row(h.title,h.date,h.workout?.pace?seconds(h.workout.pace):'—')),button('Open Hall of Pain',()=>go('Hall of Pain'))),add(card('Record Room'),...orderedPrGroups(model.benchmarks).slice(0,3).map(g=>row(g.name,g.best.date,prSummary(g))),button('See records',()=>go('Record Room')))))}
 function sectionWorkouts(){const options=(a)=>['All',...new Set(a.filter(Boolean))];const rows=model.workouts.filter(w=>(filterActivity==='All'||w.activity===filterActivity)&&(filterClass==='All'||w.classification===filterClass)&&(filterTeam==='All'||w.team===filterTeam)&&(!filterStart||w.date>=filterStart)&&(!filterEnd||w.date<=filterEnd));const n=card('Workout history',rows.length+' matching sessions');n.append(add(el('div','toolbar'),select(options(model.workouts.map(w=>w.activity)),filterActivity,v=>{filterActivity=v;render()},'Activity'),select(options(model.workouts.map(w=>w.classification)),filterClass,v=>{filterClass=v;render()},'Classification'),select(options(model.workouts.map(w=>w.team)),filterTeam,v=>{filterTeam=v;render()},'Team or independent'),dateInput(filterStart,v=>{filterStart=v;render()},'Start date'),dateInput(filterEnd,v=>{filterEnd=v;render()},'End date'),button('Reset filters',()=>{filterActivity=filterClass=filterTeam='All';filterStart=filterEnd='';render()})));
  n.append(table(['Date','Activity','Type','Distance','Time','Split','SPM','HR','RPE','Details'],rows.map(w=>{const details=el('details');details.append(el('summary','',w.notes?'View notes / splits':'Workout details'));details.append(el('p','', [w.notes,w.rest,w.cap,w.source].filter(Boolean).join(' · ')||'No additional metrics.'));const segments=model.intervalMap[w.id]??[];if(segments.length)details.append(table(['Interval','Meters','Time','Split','SPM','Avg HR'],segments.map(s=>[s.label,s.distance??'—',seconds(s.time),seconds(s.pace),s.spm??'—',s.hr??'—'])));return [w.date,w.activity,el('span','flag'+(hard(w)?' hard':''),w.classification||'—'),km(w.distance),duration(w.time),seconds(w.pace),w.spm??'—',w.hr??'—',w.rpe??'—',details]}),[9]));return add(el('div'),heading('Workouts','Recorded sessions and synced activities.'),n)}
 function splitBars(h){const p=h.segments.filter(s=>s.pace>0);if(!p.length)return empty('Individual splits unavailable.');const low=Math.min(...p.map(s=>s.pace)),high=Math.max(...p.map(s=>s.pace));const n=el('div','splits');for(const s of p){const bar=el('div');bar.style.height=(35+(high-s.pace)/(high-low||1)*35)+'px';n.append(add(el('div','split'),bar,el('small','',seconds(s.pace)),el('small','',s.label)))}return n}
 function sectionHall(){const h=model.hall.filter(h=>(hallFilter==='All'||h.category===hallFilter)&&(hallScope==='All'||(hallScope==='Past'?h.historical:hallScope==='PRs'?/pr|record/i.test(h.reason):!h.historical)));const list=el('div','grid-even');for(const x of h){const w=x.workout??{};const gain=finishing(x);const c=card(x.title||'Featured session',x.date+' · '+x.category+(x.historical?' · Historical':''));c.append(el('p','',[w.rest,w.cap,x.reason].filter(Boolean).join(' · ')),add(el('div','list-row'),add(el('div'),el('small','','Average split'),el('div','big',seconds(w.pace))),add(el('div'),el('small','','Final split'),el('div','big',seconds(x.segments.at(-1)?.pace??null)))),el('p','',[km(w.distance??null),duration(w.time??null),w.spm? w.spm+' spm':''].filter(Boolean).join(' · ')),splitBars(x),el('p',gain>0?'good strong':'',gain==null?'Finishing gear unavailable':(gain>=0?'+':'')+gain.toFixed(1)+' s/500m faster than average · '+(x.finalLabel||'final segment')),el('p','',x.notes));list.append(c)}
  const leaders=model.hall.map(h=>({h,g:finishing(h)})).filter(x=>x.g!=null).sort((a,b)=>b.g-a.g);return add(el('div'),heading('Hall of Pain','The sessions worth remembering.'),add(el('div','toolbar'),select(['All','Endurance','Pieces',...new Set(model.hall.map(h=>h.category).filter(c=>c&&!['Endurance','Pieces'].includes(c)))],hallFilter,v=>{hallFilter=v;render()},'Category'),select(['All','Current','Past','PRs'],hallScope,v=>{hallScope=v;render()},'Season or PR filter')),h.length?list:empty('No matching featured sessions.'),add(card('Finishing Gear','Final segment against the recorded average; segment lengths can differ.'),table(['Workout','Date','Final segment','Gain (s/500m)'],leaders.slice(0,15).map(x=>[x.h.title,x.h.date,x.h.finalLabel||'Final segment',x.g.toFixed(1)]))))}
+// Peak-watt benchmarks are explicit source notes, never inferred from averaged split.
+const isMaxWatts=name=>/^max\s*watts$/i.test(String(name).trim());
+function peakWatts(b){
+ if(!isMaxWatts(b.test))return null;
+ const m=String(b.notes??'').match(/(?:^|;\s*)peak power:\s*(\d+(?:\.\d+)?)\s*W\b/i);
+ const n=m?Number(m[1]):NaN;return Number.isFinite(n)&&n>0?n:null;
+}
+function prPriority(r){
+ if(!r.cap&&/^2\s*k$/i.test(r.name))return 0;
+ if(!r.cap&&/^5\s*k$/i.test(r.name))return 1;
+ if(isMaxWatts(r.name))return 2;
+ return r.cap?4:3;
+}
+function orderedPrGroups(benchmarks){
+ return recordGroups(benchmarks).map(r=>{
+  if(!isMaxWatts(r.name))return r;
+  const measured=r.history.filter(b=>peakWatts(b)!=null).sort((a,b)=>peakWatts(b)-peakWatts(a));
+  return {...r,best:measured[0]??r.best};
+ }).sort((a,b)=>prPriority(a)-prPriority(b));
+}
+function prSummary(g){
+ const b=g.best,peak=peakWatts(b);
+ return isMaxWatts(g.name)?(peak==null?'—':peak.toLocaleString()+' W'):b.time>0?seconds(b.time):b.pace>0?seconds(b.pace):'—';
+}
 function sectionRecords(){
- const groups=recordGroups(model.benchmarks),g=el('div','pr-grid');
- const priority=r=>/^2\s*k$/i.test(r.name)&&!r.cap?0:!r.cap?1:2;
- const sorted=[...groups].sort((a,b)=>priority(a)-priority(b));
- for(const r of sorted){
-  const b=r.best,hasTime=b.time>0,hasPace=b.pace>0,measured=hasTime||hasPace;
-  const style=r.cap?'pr-capped':priority(r)===0?'pr-featured':'pr-open';
+ const groups=orderedPrGroups(model.benchmarks),g=el('div','pr-grid');
+ for(const r of groups){
+  const b=r.best,peak=peakWatts(b),power=isMaxWatts(r.name),hasTime=b.time>0,hasPace=b.pace>0,measured=power?peak!=null:hasTime||hasPace,confirmed=/\buser confirmed\b/i.test(b.notes??''),pending=/\bpending retest\b/i.test(b.notes??'');
+  const style=power?'pr-power':r.cap?'pr-capped':prPriority(r)===0?'pr-featured':'pr-open';
   const n=el('section','card pr-card '+style);
-  const top=add(el('div','pr-card-heading'),add(el('div'),el('h2','',r.name),el('small','pr-cap',r.cap?'Rate cap: '+r.cap:'Rate cap not specified')),el('span','pr-medal',measured?'★':'—'));
-  const score=add(el('div','pr-result'),el('small','pr-result-label',hasTime?'Recorded best time':hasPace?'Recorded best split':'Result unavailable'),el('strong','pr-score',hasTime?seconds(b.time):hasPace?seconds(b.pace):'—'));
-  const metrics=add(el('div','pr-facts'),
+  const top=add(el('div','pr-card-heading'),add(el('div'),el('h2','',r.name),el('small','pr-cap',power?'Peak power':r.cap?'Rate cap: '+r.cap:'Rate cap not specified')),el('span','pr-medal',measured?'★':'—'));
+  const label=power?(peak==null?'Result unavailable':confirmed?'User-confirmed peak':'Recorded peak power'):hasTime?'Recorded best time':hasPace?'Recorded best split':'Result unavailable';
+  const score=add(el('div','pr-result'),el('small','pr-result-label',label),el('strong','pr-score',prSummary(r)));
+  const metrics=power?add(el('div','pr-facts'),
+    add(el('div'),el('small','','Date'),el('b','',b.date)),
+    add(el('div'),el('small','','Status'),el('b','',confirmed?'Confirmed':'Reported')),
+    add(el('div'),el('small','','Retest'),el('b','',pending?'Pending':'—'))):
+   add(el('div','pr-facts'),
     add(el('div'),el('small','','Split /500m'),el('b','',hasPace?seconds(b.pace):'—')),
     add(el('div'),el('small','','Stroke rate'),el('b','',b.spm!=null?b.spm+' spm':'—')),
     add(el('div'),el('small','','Date'),el('b','',b.date)));
@@ -62,7 +89,7 @@ function sectionRecords(){
   g.append(n);
  }
  const hero=add(el('div','training-hero pr-hero'),add(el('div'),el('div','fred-kicker','Performance'),el('h1','','The Record Room'),el('p','','Personal bests by recorded test and rate cap.')),add(el('div','training-hero-stat'),el('span','','Benchmark categories'),el('strong','',groups.length),el('small','',model.benchmarks.length+' recorded entries')));
- return add(el('div'),hero,groups.length?g:empty('No benchmarks logged.'),add(card('Benchmark history'),table(['Date','Test / prescription','Meters','Time','Split','Rate cap'],model.benchmarks.map(b=>[b.date,b.test,b.distance??'—',seconds(b.time),seconds(b.pace),b.cap||'Not specified']),[1,5])))
+ return add(el('div'),hero,groups.length?g:empty('No benchmarks logged.'),add(card('Benchmark history'),table(['Date','Test / prescription','Meters','Time','Split','Peak watts','Rate cap'],model.benchmarks.map(b=>[b.date,b.test,b.distance??'—',seconds(b.time),seconds(b.pace),peakWatts(b)??'—',b.cap||'Not specified']),[1,6])))
 }
 function finishingOverlay(hall){
  const rows=hall.filter(h=>h.workout?.pace>0&&h.segments.length>=2&&h.segments.every(s=>s.pace>0&&(s.distance>0||s.time>0))).slice(0,5);

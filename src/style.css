@@ -243,3 +243,5 @@ button.secondary,.training-picker,input,select{background:linear-gradient(145deg
 @media(max-width:1050px){.pr-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:690px){.pr-grid{grid-template-columns:1fr;gap:12px}.pr-card{gap:12px}.pr-score{font-size:37px}}
 @media(prefers-reduced-transparency:reduce){.pr-card{background:#f6fafc}}
+
+.pr-card.pr-power{--pr-accent:#286197;--pr-glow:#bcdaf8;--pr-tint:#eaf5ff}
