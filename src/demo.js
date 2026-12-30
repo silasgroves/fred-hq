@@ -1,4 +1,4 @@
-import {today,addDays} from './model.js?v=20261230.4';
+import {today,addDays} from './model.js?v=20261230.5';
 // Fictional records for evaluating UI; no real personal data.
 export function demoWorkbook(){
  const d=today(),ds=i=>addDays(d,-i),w=['Workout ID','Date','Activity','Classification','Distance (m)','Duration (s)','Pace /500m (s)','SPM','Exercises / notes','Source / verification','RPE (1–10)','Avg HR','Max HR','Drag factor','Rate cap','Rest / interval prescription','Team / independent'];

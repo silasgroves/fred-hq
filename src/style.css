@@ -98,3 +98,18 @@ table td details summary{color:#17686c;cursor:pointer;font-weight:650}
 @media(max-width:1030px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.training-nav-controls{gap:10px}.group-tab{padding:10px 12px}}
 @media(max-width:690px){body{background-attachment:scroll}.app-header{position:static;flex-direction:row;align-items:center;gap:6px;padding:10px 12px}.brand{font-size:18px;gap:6px}.brand small{display:none}.monogram{width:34px;height:34px;border-radius:10px}.header-actions{gap:5px}.header-actions .pill{display:none}.header-actions .small{padding:8px 9px!important;font-size:12px}.app-main{padding:12px 10px 24px}.fred-nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;border-radius:16px;padding:5px;margin-bottom:12px}.fred-nav-button{min-height:39px;font-size:13px;border-radius:11px;padding:8px 4px}.training-nav-controls{align-items:stretch;flex-direction:column;gap:7px}.group-nav{flex:0 0 auto;overflow:visible;max-width:100%;gap:3px;border-radius:12px}.group-tab{flex:1;font-size:12px;white-space:normal;padding:9px 5px}.training-picker-label{flex:0 0 auto;justify-content:flex-end}.training-picker{max-width:190px}.training-hero,.domain-hero{padding:19px 17px;gap:12px;min-height:0;border-radius:19px}.training-hero h1{font-size:30px}.training-hero p,.domain-hero p{font-size:12px}.training-hero-stat{min-width:0;padding:12px;border-radius:15px;max-width:46%;overflow-wrap:anywhere}.training-hero-stat strong{font-size:25px}.training-hero-stat span,.training-hero-stat small{font-size:10px}.domain-monogram{font-size:36px;padding:10px 13px;border-radius:15px}.metric{padding:15px 14px;border-radius:17px}.metric .value{font-size:25px;letter-spacing:-.8px}.cards{gap:9px}.grid2,.grid-even,.domain-grid{grid-template-columns:1fr;gap:12px;margin-bottom:12px}.card,.fred-panel,.fred-module{padding:16px;border-radius:17px}.card h2{font-size:17px}.chart-line{height:165px}.fred-home{gap:13px}.page-heading{margin-bottom:12px}.login-layout{gap:22px}.login-card{padding:22px}}
 @media(prefers-reduced-motion:reduce){button{transition:none}button:hover:not(:disabled){transform:none}}
+
+/* Five workspaces, calendar-first training, quieter session logs. */
+.fred-nav{grid-template-columns:repeat(5,minmax(0,1fr))}
+.travel-hero{background:linear-gradient(135deg,#27665e,#397c79 70%,#729b92)}
+.calendar-preview-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0 12px}
+.calendar-preview-top p{margin:0;color:var(--muted);font-size:12px}
+.week-preview{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.week-preview-day{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0;min-height:86px;padding:10px 12px;border-radius:12px;border:1px solid #dce6ed;background:#f5f8fa;text-align:left;color:var(--ink)}
+.week-preview-day small{font-size:11px;color:var(--muted)}
+.week-preview-day strong{font-size:20px;line-height:1}
+.week-preview-day .week-plan{font-size:11px;line-height:1.3;overflow-wrap:anywhere}
+.week-preview-day.steady{background:#e2f3ee}.week-preview-day.intense{background:#fff0e6}.week-preview-day.plan{background:#e5edff}.week-preview-day.rest{background:#ebedf2}
+.week-preview-day.today{border:2px solid #308c8b}
+#view>div>section.card:has(.week-preview){margin-bottom:18px}
+@media(max-width:690px){.fred-nav{grid-template-columns:repeat(6,minmax(0,1fr))}.fred-nav-button{grid-column:span 2}.fred-nav-button:nth-child(-n+2){grid-column:span 3}.group-tab{font-size:11px;padding:9px 3px}.week-preview{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.week-preview-day{padding:8px;min-height:75px}.week-preview-day strong{font-size:18px}}
