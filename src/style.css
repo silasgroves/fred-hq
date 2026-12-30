@@ -215,3 +215,31 @@ button.secondary,.training-picker,input,select{background:linear-gradient(145deg
  .fred-nav,.group-nav{background:#e5edf4}
 }
 @media(forced-colors:active){.monogram{color:CanvasText}.monogram::before,.monogram::after{display:none}}
+
+/* Record Room — polished medal-like benchmark cards, scoped to this view. */
+.pr-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-bottom:18px}
+.pr-card{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;gap:16px;
+ --pr-accent:#177f81;--pr-glow:#c7f1e5;--pr-tint:#edf9f8;
+ background:radial-gradient(ellipse at 98% 0%,var(--pr-glow),transparent 55%),linear-gradient(145deg,#ffffffdf,#eef7fb94);
+ border-top:3px solid var(--pr-accent);
+ box-shadow:0 12px 28px #23465e19,inset 0 1px 1px #fff}
+.pr-card.pr-featured{--pr-accent:#a36c28;--pr-glow:#f7e5b7;--pr-tint:#fff8e8}
+.pr-card.pr-capped{--pr-accent:#7457ab;--pr-glow:#dfd3f8;--pr-tint:#f6efff}
+.pr-card-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.pr-card-heading h2{font-size:19px;line-height:1.24;overflow-wrap:anywhere;margin-bottom:4px}
+.pr-cap{font-size:11px;color:var(--muted);display:block}
+.pr-medal{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;font-size:19px;
+ color:var(--pr-accent);background:linear-gradient(145deg,#fff,var(--pr-tint) 55%,var(--pr-glow));border:1px solid #ffffffef;
+ box-shadow:inset 0 1px 0 #fff,0 4px 7px #273f5c13}
+.pr-result{padding:11px 0 4px;border-bottom:1px solid #c7d8e080}
+.pr-result-label{display:block;font-weight:680;font-size:12px;color:var(--pr-accent)}
+.pr-score{display:block;color:var(--ink);font-size:clamp(32px,4vw,49px);letter-spacing:-2px;font-weight:760;line-height:1.22;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pr-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.pr-facts>div{min-width:0;display:grid;gap:4px;align-content:start}
+.pr-facts small{font-size:11px;color:var(--muted)}
+.pr-facts b{font-size:12px;color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pr-notes{margin:0!important;overflow-wrap:anywhere;padding-top:10px;border-top:1px solid #dce6ed}
+.pr-hero .training-hero-stat strong{color:#fff5d9}
+@media(max-width:1050px){.pr-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:690px){.pr-grid{grid-template-columns:1fr;gap:12px}.pr-card{gap:12px}.pr-score{font-size:37px}}
+@media(prefers-reduced-transparency:reduce){.pr-card{background:#f6fafc}}
