@@ -1,7 +1,8 @@
 // Fred HQ reads only authorized data in memory. The registry is in a private workbook.
+import {renderTravelQueue,demoTravel} from './travel-queue.js?v=20270101.1';
 import {day,today,totals,km} from './model.js?v=20261230.5';
 
-const allowedKeys=new Set(['tasks','training_log','training_folder','travel','academic','diaries','hq','activity','instructions','manual']);
+const allowedKeys=new Set(['tasks','training_log','training_folder','travel','travel_queue','academic','diaries','hq','activity','instructions','manual']);
 const text=v=>String(v??'').trim();
 export function parseRegistry(rows){
  const result={},duplicates=new Set();
@@ -13,7 +14,7 @@ export function parseRegistry(rows){
    const isSheet=u.hostname==='docs.google.com'&&/^\/spreadsheets\/d\/[\w-]{20,}(?:\/|$)/.test(u.pathname),
          isDoc=u.hostname==='docs.google.com'&&/^\/document\/d\/[\w-]{20,}(?:\/|$)/.test(u.pathname),
          isFolder=u.hostname==='drive.google.com'&&/^\/drive\/folders\/[\w-]{20,}(?:\/|$)/.test(u.pathname);
-   if((['tasks','training_log'].includes(key)&&isSheet)||(['activity','instructions','manual'].includes(key)&&isDoc)||(!['tasks','training_log','activity','instructions','manual'].includes(key)&&isFolder))result[key]=u.href;
+   if((['tasks','training_log','travel_queue'].includes(key)&&isSheet)||(['activity','instructions','manual'].includes(key)&&isDoc)||(!['tasks','training_log','travel_queue','activity','instructions','manual'].includes(key)&&isFolder))result[key]=u.href;
   }catch{}
  }
  return result;
@@ -102,6 +103,7 @@ export function renderTravel(model,go,demo=false){
  const tasks=add(el('section','fred-panel'),add(el('div','fred-panel-head'),el('h2','','Travel tasks'),hq.tasks==null?null:el('span','fred-count',related.length+' active')));
  tasks.append(...(related.length?related.map(taskRow):[el('p','fred-empty',hq.tasks==null?'Task data unavailable.':'No active travel tasks.')]),add(el('div','fred-panel-actions'),btn('View all tasks',()=>go('Tasks'))));
  const resources=add(el('section','fred-panel'),el('h2','','Travel resources'),add(el('div','domain-links'),moduleCard('📁','Travel folder','Your existing private trip documents.',demo?el('span','fred-unavailable','Fictional demo'):link('Open private folder ↗',links.travel)),moduleCard('📅','Calendar','Reservations and travel commitments.',link('Open Google Calendar ↗','https://calendar.google.com/calendar/'))));
+ root.append(renderTravelQueue(demo?demoTravel():hq.travel,links.travel_queue,hq.travelError));
  root.append(add(el('div','fred-top-grid domain-grid'),tasks,resources));
  return root;
 }
