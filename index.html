@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>Fred HQ</title><link href="src/style.css?v=20261230.9" rel="stylesheet"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>Fred HQ</title><link href="src/style.css?v=20270101.2" rel="stylesheet"></head>
 <body>
 <div id="login" class="login-layout">
   <div class="login-brand"><div class="brand"><span class="monogram">F</span><span>Fred <b>HQ</b></span></div><h1>Your personal<br>command center.</h1><p>Find your tasks, training and important spaces in one place.</p><div class="mini-cards"><div><span>✓</span><b>Tasks</b><small>Know what’s next</small></div><div><span>🚣</span><b>Training</b><small>Track your progress</small></div><div><span>📁</span><b>Life</b><small>Access your records</small></div></div></div>
@@ -11,11 +11,11 @@
 </div>
 <div id="dashboard" hidden>
 <header class="app-header"><button type="button" id="home-nav" class="brand brand-home" aria-label="Fred HQ home"><span class="monogram">F</span><div>Fred <b>HQ</b><small id="season-label">Personal command center</small></div></button><div class="header-actions"><span id="source-label" class="pill"></span><button id="refresh" class="secondary small">↻ Refresh</button><button class="secondary small" id="exit">Sign out</button></div></header>
-<main class="app-main"><nav class="fred-nav" aria-label="Fred HQ navigation"><button id="training-nav" class="fred-nav-button">Training HQ</button><button id="travel-nav" class="fred-nav-button">Travel HQ</button><button id="hamilton-nav" class="fred-nav-button">Hamilton HQ</button><button id="tasks-nav" class="fred-nav-button">Tasks</button><button id="diary-nav" class="fred-nav-button">My Diary</button></nav><nav id="nav" hidden aria-label="Training HQ sections"></nav><div id="dashboard-status" role="status" aria-live="polite"></div><section id="view"></section></main>
+<main class="app-main"><nav class="fred-nav" aria-label="Fred HQ navigation"><button id="training-nav" class="fred-nav-button">Training HQ</button><button id="travel-nav" class="fred-nav-button">Travel HQ</button><button id="finance-nav" class="fred-nav-button">Finance HQ</button><button id="hamilton-nav" class="fred-nav-button">Hamilton HQ</button><button id="tasks-nav" class="fred-nav-button">Tasks</button><button id="diary-nav" class="fred-nav-button">My Diary</button></nav><nav id="nav" hidden aria-label="Training HQ sections"></nav><div id="dashboard-status" role="status" aria-live="polite"></div><section id="view"></section></main>
 <footer>Fred HQ · private, read-only dashboard</footer>
 </div>
 <script type="module">
-import('./src/auth-ui.js?v=20270101.1').catch(() => {
+import('./src/auth-ui.js?v=20270101.2').catch(() => {
   document.getElementById('auth-status').textContent = 'Dashboard startup failed. Please reload the page and try again.';
 });
 </script>

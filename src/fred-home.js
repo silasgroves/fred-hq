@@ -64,7 +64,7 @@ export function renderHome(model,go,demo=false){
  root.append(add(el('div','fred-top-grid'),taskPanel(hq,go),training));
  const modules=el('div','fred-modules');
  const card=(icon,title,description,key,fallback)=>moduleCard(icon,title,description,demo&&key?el('span','fred-unavailable','Fictional demo'):link('Open ↗',links[key]||fallback));
- modules.append(card('📅','Calendar','See your appointments and commitments',null,'https://calendar.google.com/calendar/'),moduleCard('✈️','Travel HQ','Trip guides, bookings and itineraries',btn('Open Travel HQ',()=>go('Travel'))),moduleCard('🎓','Hamilton HQ','College planning and academic resources',btn('Open Hamilton HQ',()=>go('Hamilton'))),moduleCard('📓','My Diary','Personal diary entries and daily activity index',btn('Open My Diary',()=>go('Diary'))),card('📁','HQ files','All of Fred’s canonical resources','hq'),card('✉️','Gmail','Open your inbox',null,'https://mail.google.com/mail/'));
+ modules.append(card('📅','Calendar','See your appointments and commitments',null,'https://calendar.google.com/calendar/'),moduleCard('✈️','Travel HQ','Trip guides, bookings and itineraries',btn('Open Travel HQ',()=>go('Travel'))),moduleCard('💳','Finance HQ','Accounts, spending and savings planning',btn('Open Finance HQ',()=>go('Finance'))),moduleCard('🎓','Hamilton HQ','College planning and academic resources',btn('Open Hamilton HQ',()=>go('Hamilton'))),moduleCard('📓','My Diary','Personal diary entries and daily activity index',btn('Open My Diary',()=>go('Diary'))),card('📁','HQ files','All of Fred’s canonical resources','hq'),card('✉️','Gmail','Open your inbox',null,'https://mail.google.com/mail/'));
  root.append(add(el('section','fred-modules-section'),el('h2','','Your spaces'),modules));
  if(!demo&&Object.keys(links).length)root.append(add(el('div','fred-resources'),el('b','','Fred resources'),link('Instructions ↗',links.instructions),link('Operating manual ↗',links.manual),link('Activity index ↗',links.activity),link('Training folder ↗',links.training_folder)));
  return root;
@@ -106,4 +106,12 @@ export function renderTravel(model,go,demo=false){
  root.append(renderTravelQueue(demo?demoTravel():hq.travel,links.travel_queue,hq.travelError));
  root.append(add(el('div','fred-top-grid domain-grid'),tasks,resources));
  return root;
+}
+
+export function renderFinance(){
+ const root=el('div','fred-home');
+ root.append(add(el('section','domain-hero finance-hero'),add(el('div'),el('h1','','Finance HQ'),el('p','','Banking, spending and savings.')),el('span','domain-monogram','$')));
+ const status=add(el('section','fred-panel'),add(el('div','fred-panel-head'),el('h2','','Bank accounts'),el('span','fred-status','Not connected')),el('p','fred-empty','No bank accounts are connected to Fred. When you are ready, we can set up a private way to track your finances.'));
+ const future=add(el('div','grid-even'),add(el('section','fred-panel'),el('h2','','Spending'),el('p','fred-empty','No transactions available.')),add(el('section','fred-panel'),el('h2','','Savings goals'),el('p','fred-empty','No savings goals set.')));
+ root.append(status,future);return root;
 }

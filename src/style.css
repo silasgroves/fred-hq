@@ -245,3 +245,8 @@ button.secondary,.training-picker,input,select{background:linear-gradient(145deg
 @media(prefers-reduced-transparency:reduce){.pr-card{background:#f6fafc}}
 
 .pr-card.pr-power{--pr-accent:#286197;--pr-glow:#bcdaf8;--pr-tint:#eaf5ff}
+
+/* Six primary spaces; two balanced rows on narrow screens. */
+.fred-nav{grid-template-columns:repeat(6,minmax(0,1fr))}
+.finance-hero{background:radial-gradient(ellipse at 10% 0%,#a9dfbe55,transparent 55%),linear-gradient(135deg,#294e42,#3b7160 70%,#789a7d)}
+@media(max-width:690px){.fred-nav{grid-template-columns:repeat(3,minmax(0,1fr))}.fred-nav-button,.fred-nav-button:nth-child(-n+2){grid-column:auto}}
