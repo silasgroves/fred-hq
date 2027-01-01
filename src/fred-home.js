@@ -2,7 +2,7 @@
 import {renderTravelQueue,demoTravel} from './travel-queue.js?v=20270101.1';
 import {day,today,totals,km} from './model.js?v=20261230.5';
 
-const allowedKeys=new Set(['tasks','training_log','training_folder','travel','travel_queue','academic','diaries','hq','activity','instructions','manual']);
+const allowedKeys=new Set(['tasks','training_log','training_folder','travel','travel_queue','finance_hq','academic','diaries','hq','activity','instructions','manual']);
 const text=v=>String(v??'').trim();
 export function parseRegistry(rows){
  const result={},duplicates=new Set();
@@ -14,7 +14,7 @@ export function parseRegistry(rows){
    const isSheet=u.hostname==='docs.google.com'&&/^\/spreadsheets\/d\/[\w-]{20,}(?:\/|$)/.test(u.pathname),
          isDoc=u.hostname==='docs.google.com'&&/^\/document\/d\/[\w-]{20,}(?:\/|$)/.test(u.pathname),
          isFolder=u.hostname==='drive.google.com'&&/^\/drive\/folders\/[\w-]{20,}(?:\/|$)/.test(u.pathname);
-   if((['tasks','training_log','travel_queue'].includes(key)&&isSheet)||(['activity','instructions','manual'].includes(key)&&isDoc)||(!['tasks','training_log','travel_queue','activity','instructions','manual'].includes(key)&&isFolder))result[key]=u.href;
+   if((['tasks','training_log','travel_queue','finance_hq'].includes(key)&&isSheet)||(['activity','instructions','manual'].includes(key)&&isDoc)||(!['tasks','training_log','travel_queue','finance_hq','activity','instructions','manual'].includes(key)&&isFolder))result[key]=u.href;
   }catch{}
  }
  return result;
@@ -108,10 +108,27 @@ export function renderTravel(model,go,demo=false){
  return root;
 }
 
-export function renderFinance(){
- const root=el('div','fred-home');
- root.append(add(el('section','domain-hero finance-hero'),add(el('div'),el('h1','','Finance HQ'),el('p','','Banking, spending and savings.')),el('span','domain-monogram','$')));
- const status=add(el('section','fred-panel'),add(el('div','fred-panel-head'),el('h2','','Bank accounts'),el('span','fred-status','Not connected')),el('p','fred-empty','No bank accounts are connected to Fred. When you are ready, we can set up a private way to track your finances.'));
- const future=add(el('div','grid-even'),add(el('section','fred-panel'),el('h2','','Spending'),el('p','fred-empty','No transactions available.')),add(el('section','fred-panel'),el('h2','','Savings goals'),el('p','fred-empty','No savings goals set.')));
- root.append(status,future);return root;
+
+export function parseFinance(data){
+ const schemas={Accounts:['Account ID','Institution','Account','Purpose','Status','As of (local date)','Evidence','Next step'],Positions:['Account ID','Asset','Class','Value (USD)','As of (local date)','Source','Status'],Plans:['Plan ID','Account ID','Action','Status','Evidence','Next step']};
+ for(const [name,headers] of Object.entries(schemas))if(!Array.isArray(data?.[name])||headers.some((h,i)=>data[name][0]?.[i]!==h))throw Error('Unexpected finance schema');
+ const seen=new Set(),accounts=data.Accounts.slice(1).filter(r=>{const id=text(r[0]);if(!id||seen.has(id))return false;seen.add(id);return true;});
+ const positions=data.Positions.slice(1).filter(r=>seen.has(text(r[0]))&&text(r[1])&&typeof r[3]==='number'&&Number.isFinite(r[3])&&text(r[4]));
+ const plans=data.Plans.slice(1).filter(r=>text(r[0])&&seen.has(text(r[1]))&&text(r[2]));
+ return {accounts,positions,plans};
+}
+export function renderFinance(model,demo=false){
+ const root=el('div','fred-home'),hq=model?.hq??{},data=hq.finance;
+ root.append(add(el('section','domain-hero finance-hero'),add(el('div'),el('h1','','Finance HQ'),el('p','','Accounts, investments and next steps.')),el('span','domain-monogram','$')));
+ if(demo||!data){root.append(add(el('section','fred-panel'),el('h2','','Private finance records'),el('p','fred-empty',demo?'Finance data is hidden in demo mode.':hq.financeError?'Finance workbook unavailable. Check access and refresh.':'Private Finance HQ workbook not linked.')));return root}
+ const usd=x=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(x);
+ const dates=[...new Set(data.positions.map(r=>text(r[4])))].sort(),latest=dates.at(-1);
+ const snapshot=data.positions.filter(r=>text(r[4])===latest);
+ const summary=add(el('section','fred-panel'),add(el('div','fred-panel-head'),el('h2','','Recorded balance snapshot'),el('span','fred-status','Not live')));
+ if(snapshot.length){summary.append(add(el('div','fred-metric'),el('strong','',usd(snapshot.reduce((sum,r)=>sum+r[3],0))),el('small','',latest+' • Recorded positions only; unreported accounts excluded.')));for(const r of snapshot)summary.append(add(el('div','fred-task-row'),add(el('div','fred-task-main'),el('strong','',r[1]),el('small','',r[2]+' • '+r[5]+' • '+r[6])),el('strong','',usd(r[3]))));}else summary.append(el('p','fred-empty','No dated balances have been recorded.'));
+ const accounts=add(el('section','fred-panel'),el('h2','','Accounts'));
+ for(const a of data.accounts)accounts.append(add(el('div','fred-task-row'),add(el('div','fred-task-main'),el('strong','',a[1]+' — '+a[2]),el('small','',a[3]+' • '+a[6]),el('small','',a[7])),el('span','fred-status',a[4])));
+ const plans=add(el('section','fred-panel'),el('h2','','Next steps'));
+ for(const p of data.plans.filter(r=>!['Done','Complete','Closed'].includes(text(r[3]))))plans.append(add(el('div','fred-task-row'),add(el('div','fred-task-main'),el('strong','',p[2]),el('small','',p[5])),el('span','fred-status',p[3])));
+ root.append(summary,accounts,plans,link('Open private Finance HQ workbook ↗',hq.links?.finance_hq,'fred-link fred-opening'));return root;
 }

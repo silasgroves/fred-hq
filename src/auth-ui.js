@@ -1,9 +1,9 @@
-import {READ_SCOPE,isClientId,readTrainingWorkbook,readNovemberArchive,readFredTasks,readTravelQueue} from './google-sheets.js?v=20270101.1';
+import {READ_SCOPE,isClientId,readTrainingWorkbook,readNovemberArchive,readFredTasks,readTravelQueue,readFinance} from './google-sheets.js?v=20270101.3';
 import {MASTER_SPREADSHEET_ID} from './config.js?v=20261230.5';
 import {buildModel} from './model.js?v=20261230.5';
-import {openDashboard,closeDashboard} from './dashboard.js?v=20270101.2';
+import {openDashboard,closeDashboard} from './dashboard.js?v=20270101.3';
 import {demoWorkbook} from './demo.js?v=20261230.9';
-import {parseRegistry,parseTasks} from './fred-home.js?v=20270101.2';
+import {parseRegistry,parseTasks,parseFinance} from './fred-home.js?v=20270101.3';
 import {parseTravel} from './travel-queue.js?v=20270101.1';
 const $=id=>document.getElementById(id);
 // OAuth client ID is a public identifier, not a client secret.
@@ -58,6 +58,7 @@ async function access(refresh=false){
    if(links.tasks){try{model.hq.tasks=parseTasks(await readFredTasks(links.tasks,token,ctl.signal))}
    catch(e){if(e.status===401)throw e;model.hq.taskError=true}}
    if(links.travel_queue){try{model.hq.travel=parseTravel(await readTravelQueue(links.travel_queue,token,ctl.signal))}catch(e){if(e.status===401)throw e;model.hq.travelError=true}}
+   if(links.finance_hq){try{model.hq.finance=parseFinance(await readFinance(links.finance_hq,token,ctl.signal))}catch(e){if(e.status===401)throw e;model.hq.financeError=true}}
    try{model.november=await readNovemberArchive(result.data['Dashboard Archives'],token,ctl.signal)}
    catch(e){if(e.status===401)throw e;model.novemberError=true}
    if(attempt!==generation||ctl.signal.aborted)return;
