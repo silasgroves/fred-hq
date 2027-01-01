@@ -71,3 +71,13 @@ export async function readTravelQueue(pointer,token,signal,fetchImpl=fetch){
  const id=spreadsheetId(pointer);const names=['Trips','Itinerary','Days'];const url=new URL('https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(id)+'/values:batchGet');
  ['Trips!A:G','Itinerary!A:V','Days!A:G'].forEach(r=>url.searchParams.append('ranges',r));url.searchParams.set('valueRenderOption','FORMATTED_VALUE');
  const res=await fetchImpl(url,{headers:{Authorization:'Bearer '+token},cache:'no-store',credentials:'omit',redirect:'error',signal});if(!res.ok){const e=Error('Travel access failed');e.status=res.status;throw e}const body=await res.json();return Object.fromEntries(names.map((n,i)=>[n,body.valueRanges?.[i]?.values??[]]));}
+
+export async function readFinance(pointer,token,signal,fetchImpl=fetch){
+ const id=spreadsheetId(pointer),names=['Accounts','Positions','Plans'];
+ const url=new URL('https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(id)+'/values:batchGet');
+ ['Accounts!A1:H500','Positions!A1:G500','Plans!A1:F500'].forEach(r=>url.searchParams.append('ranges',r));
+ url.searchParams.set('valueRenderOption','UNFORMATTED_VALUE');
+ const res=await fetchImpl(url,{headers:{Authorization:'Bearer '+token},cache:'no-store',credentials:'omit',redirect:'error',signal});
+ if(!res.ok){const e=Error('Finance access failed');e.status=res.status;throw e}
+ const body=await res.json();return Object.fromEntries(names.map((n,i)=>[n,body.valueRanges?.[i]?.values??[]]));
+}
