@@ -1,5 +1,5 @@
 import {today,addDays,totals,series,km,seconds,duration,watts,recordGroups,finishing,hard,num,buildModel} from './model.js?v=20261230.5';
-import {renderHome,renderTasks,renderHamilton,renderDiary,renderTravel,renderFinance} from './fred-home.js?v=20270101.2';
+import {renderHome,renderTasks,renderHamilton,renderDiary,renderTravel,renderFinance} from './fred-home.js?v=20270101.3';
 const $=id=>document.getElementById(id);
 let model=null,active='Home',isDemo=false,calMonth=today().slice(0,7),calDay=today(),filterActivity='All',filterClass='All',filterTeam='All',filterStart='',filterEnd='',hallFilter='All',hallScope='All',range=14,novFilter='All',novHallFilter='All';
 const colors={erg:'#17a398',run:'#6a91f2',row:'#a784e7'};
@@ -178,7 +178,7 @@ function render(){
  if(current[1].length>1){const picker=select(current[1],active,v=>go(v),'Training view');picker.className='training-picker';controls.append(add(el('label','training-picker-label'),el('span','','View'),picker))}
  $('nav').replaceChildren(controls);$('nav').hidden=!training;
  for(const [id,on] of [['home-nav',active==='Home'],['hamilton-nav',active==='Hamilton'],['tasks-nav',active==='Tasks'],['diary-nav',active==='Diary'],['travel-nav',active==='Travel'],['finance-nav',active==='Finance'],['training-nav',training]])$(id).setAttribute('aria-current',on?'page':'false');
- $('view').replaceChildren(active==='Home'?renderHome(model,go,isDemo):active==='Hamilton'?renderHamilton(model,go,isDemo):active==='Diary'?renderDiary(model,go,isDemo):active==='Travel'?renderTravel(model,go,isDemo):active==='Finance'?renderFinance():active==='Tasks'?renderTasks(model,go):sections[active]());
+ $('view').replaceChildren(active==='Home'?renderHome(model,go,isDemo):active==='Hamilton'?renderHamilton(model,go,isDemo):active==='Diary'?renderDiary(model,go,isDemo):active==='Travel'?renderTravel(model,go,isDemo):active==='Finance'?renderFinance(model,isDemo):active==='Tasks'?renderTasks(model,go):sections[active]());
 }
 export function openDashboard(data,source,demo=false,keepTab=false){model=data;isDemo=demo;if(!keepTab){active='Overview';calDay=today();calMonth=calDay.slice(0,7);filterActivity=filterClass=filterTeam='All';filterStart=filterEnd='';hallFilter=hallScope='All';novFilter=novHallFilter='All';selectedC2=''}$('season-label').textContent=demo?'Fictional demo':'Personal command center';$('source-label').textContent=demo?'Fictional demo':'Private Sheets · read-only';$('dashboard-status').textContent=(demo?'Synthetic test data.':'Refreshed '+new Date().toLocaleString())+(model.missing.length?' · Some optional training tabs unavailable.':'');$('refresh').hidden=demo;$('exit').textContent=demo?'Exit demo':'Sign out';$('login').hidden=true;$('dashboard').hidden=false;render()}
 $('home-nav').addEventListener('click',()=>go('Home'));
