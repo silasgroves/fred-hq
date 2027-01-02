@@ -1,19 +1,20 @@
-import {READ_SCOPE,isClientId,readTrainingWorkbook,readNovemberArchive,readFredTasks,readTravelQueue,readFinance} from './google-sheets.js?v=20270101.3';
+import {READ_SCOPE,isClientId,readTrainingWorkbook,readNovemberArchive,readFredTasks,readTravelQueue,readFinance} from './google-sheets.js?v=20270102.1';
 import {MASTER_SPREADSHEET_ID} from './config.js?v=20261230.5';
 import {buildModel} from './model.js?v=20261230.5';
-import {openDashboard,closeDashboard} from './dashboard.js?v=20270101.3';
+import {openDashboard,closeDashboard} from './dashboard.js?v=20270102.1';
 import {demoWorkbook} from './demo.js?v=20261230.9';
-import {parseRegistry,parseTasks,parseFinance} from './fred-home.js?v=20270101.3';
-import {parseTravel} from './travel-queue.js?v=20270101.1';
+import {parseRegistry,parseTasks,parseFinance} from './fred-home.js?v=20270102.1';
+import {parseTravel} from './travel-queue.js?v=20270102.1';
+import {createTravelWriter} from './travel-write.js?v=20270102.1';
 const $=id=>document.getElementById(id);
 // OAuth client ID is a public identifier, not a client secret.
 const DEFAULT_CLIENT_ID='193908754147-8tucgrfifc1s9sbdjukli1po106b0utv.apps.googleusercontent.com';
 $('client-id').value=DEFAULT_CLIENT_ID;
-let token=null,expiresAt=0,expiryTimer=null,generation=0,request=null,libraryReady=false,pending=false;
+let token=null,expiresAt=0,expiryTimer=null,generation=0,request=null,libraryReady=false,pending=false,travelWriter=null,writerPointer=null;
 function status(message){$('auth-status').textContent=message}
 function updateButton(){$('authorize').disabled=!libraryReady||pending||!isClientId($('client-id').value.trim())}
 function clearSession(message='Signed out.'){
- generation++;pending=false;token=null;expiresAt=0;clearTimeout(expiryTimer);request?.abort();request=null;
+ generation++;travelWriter?.disconnect();travelWriter=null;writerPointer=null;pending=false;token=null;expiresAt=0;clearTimeout(expiryTimer);request?.abort();request=null;
  closeDashboard();$('load-sheet').disabled=false;$('refresh').disabled=false;
  $('connected').hidden=true;$('setup').hidden=false;status(message);updateButton();
 }
@@ -58,6 +59,12 @@ async function access(refresh=false){
    if(links.tasks){try{model.hq.tasks=parseTasks(await readFredTasks(links.tasks,token,ctl.signal))}
    catch(e){if(e.status===401)throw e;model.hq.taskError=true}}
    if(links.travel_queue){try{model.hq.travel=parseTravel(await readTravelQueue(links.travel_queue,token,ctl.signal))}catch(e){if(e.status===401)throw e;model.hq.travelError=true}}
+   if(attempt!==generation||ctl.signal.aborted)return;
+   if(model.hq.travel&&links.travel_queue){
+    if(writerPointer!==links.travel_queue){travelWriter?.disconnect();travelWriter=null;writerPointer=links.travel_queue;}
+    if(!travelWriter)travelWriter=createTravelWriter(links.travel_queue,$('client-id').value.trim(),()=>attempt===generation&&!!token&&Date.now()<expiresAt);
+    model.hq.travelWriter=travelWriter;
+   }else{travelWriter?.disconnect();travelWriter=null;writerPointer=null;}
    if(links.finance_hq){try{model.hq.finance=parseFinance(await readFinance(links.finance_hq,token,ctl.signal))}catch(e){if(e.status===401)throw e;model.hq.financeError=true}}
    try{model.november=await readNovemberArchive(result.data['Dashboard Archives'],token,ctl.signal)}
    catch(e){if(e.status===401)throw e;model.novemberError=true}
@@ -67,7 +74,7 @@ async function access(refresh=false){
  }catch(e){
    if(attempt!==generation||ctl.signal.aborted)return;
    if(e.status===401){clearSession('Google authorization expired or was revoked. Reconnect.');return}
-   closeDashboard();
+   travelWriter?.disconnect();travelWriter=null;writerPointer=null;closeDashboard();
    if(e.status===403||e.status===404){status('Access denied or workbook unavailable. Sign out and choose a Google account with permission to the training workbook.');return}
    status('Could not load workbook. Check your connection, then retry.');
  }finally{if(attempt===generation&&request===ctl){request=null;$('load-sheet').disabled=$('refresh').disabled=false}}

@@ -1,8 +1,8 @@
 // Fred HQ reads only authorized data in memory. The registry is in a private workbook.
-import {renderTravelQueue,demoTravel} from './travel-queue.js?v=20270101.1';
+import {renderTravelQueue,demoTravel} from './travel-queue.js?v=20270102.1';
 import {day,today,totals,km} from './model.js?v=20261230.5';
 
-const allowedKeys=new Set(['tasks','training_log','training_folder','travel','travel_queue','finance_hq','academic','diaries','hq','activity','instructions','manual']);
+const allowedKeys=new Set(['tasks','training_log','training_folder','travel','travel_queue','finance_hq','finance_folder','hamilton_folder','academic','diaries','hq','activity','instructions','manual']);
 const text=v=>String(v??'').trim();
 export function parseRegistry(rows){
  const result={},duplicates=new Set();
@@ -86,7 +86,7 @@ export function renderHamilton(model,go,demo=false){
  const taskPanel=add(el('section','fred-panel'),add(el('div','fred-panel-head'),el('h2','','Hamilton tasks'),hq.tasks==null?null:el('span','fred-count',related.length+' active')));
  taskPanel.append(...(related.length?related.map(taskRow):[el('p','fred-empty',hq.tasks==null?'Task data unavailable.':'No Hamilton-specific tasks in your private list.')]));
  taskPanel.append(add(el('div','fred-panel-actions'),btn('View all tasks',()=>go('Tasks'))));
- const resources=add(el('section','fred-panel'),el('h2','','Resources'),add(el('div','domain-links'),moduleCard('📁','Academic & Professional','Your existing college and academic files.',demo?el('span','fred-unavailable','Fictional demo'):link('Open private folder ↗',links.academic)),moduleCard('📅','Calendar','Appointments and upcoming commitments.',link('Open Google Calendar ↗','https://calendar.google.com/calendar/'))));
+ const resources=add(el('section','fred-panel'),el('h2','','Resources'),add(el('div','domain-links'),moduleCard('📁','Hamilton HQ folder','Your private college records.',demo?el('span','fred-unavailable','Fictional demo'):link('Open private folder ↗',links.hamilton_folder||links.academic)),moduleCard('📁','Academic & Professional','Your other academic and professional files.',demo?el('span','fred-unavailable','Fictional demo'):link('Open academic folder ↗',links.academic)),moduleCard('📅','Calendar','Appointments and upcoming commitments.',link('Open Google Calendar ↗','https://calendar.google.com/calendar/'))));
  root.append(add(el('div','fred-top-grid domain-grid'),taskPanel,resources));return root;
 }
 export function renderDiary(model,go,demo=false){
@@ -103,7 +103,8 @@ export function renderTravel(model,go,demo=false){
  const tasks=add(el('section','fred-panel'),add(el('div','fred-panel-head'),el('h2','','Travel tasks'),hq.tasks==null?null:el('span','fred-count',related.length+' active')));
  tasks.append(...(related.length?related.map(taskRow):[el('p','fred-empty',hq.tasks==null?'Task data unavailable.':'No active travel tasks.')]),add(el('div','fred-panel-actions'),btn('View all tasks',()=>go('Tasks'))));
  const resources=add(el('section','fred-panel'),el('h2','','Travel resources'),add(el('div','domain-links'),moduleCard('📁','Travel folder','Your existing private trip documents.',demo?el('span','fred-unavailable','Fictional demo'):link('Open private folder ↗',links.travel)),moduleCard('📅','Calendar','Reservations and travel commitments.',link('Open Google Calendar ↗','https://calendar.google.com/calendar/'))));
- root.append(renderTravelQueue(demo?demoTravel():hq.travel,links.travel_queue,hq.travelError));
+ if(demo&&!hq.travel)hq.travel=demoTravel();
+ root.append(renderTravelQueue(hq.travel,links.travel_queue,hq.travelError,hq.travelWriter,demo));
  root.append(add(el('div','fred-top-grid domain-grid'),tasks,resources));
  return root;
 }
@@ -130,5 +131,5 @@ export function renderFinance(model,demo=false){
  for(const a of data.accounts)accounts.append(add(el('div','fred-task-row'),add(el('div','fred-task-main'),el('strong','',a[1]+' — '+a[2]),el('small','',a[3]+' • '+a[6]),el('small','',a[7])),el('span','fred-status',a[4])));
  const plans=add(el('section','fred-panel'),el('h2','','Next steps'));
  for(const p of data.plans.filter(r=>!['Done','Complete','Closed'].includes(text(r[3]))))plans.append(add(el('div','fred-task-row'),add(el('div','fred-task-main'),el('strong','',p[2]),el('small','',p[5])),el('span','fred-status',p[3])));
- root.append(summary,accounts,plans,link('Open private Finance HQ workbook ↗',hq.links?.finance_hq,'fred-link fred-opening'));return root;
+ root.append(summary,accounts,plans,add(el('div','fred-panel-actions'),link('Open private Finance HQ workbook ↗',hq.links?.finance_hq,'fred-link fred-opening'),link('Open Finance HQ folder ↗',hq.links?.finance_folder,'fred-link fred-opening')));return root;
 }
